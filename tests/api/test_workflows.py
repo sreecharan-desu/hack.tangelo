@@ -256,9 +256,7 @@ async def test_draft_job_can_be_deleted_and_staff_cannot_create_jobs(client):
 
 
 async def _staff_with_employee(client, h):
-    # leave requests are keyed by the caller's user id (see known issues), so the
-    # employee row shares that id to keep the foreign key valid.
-    emp_id = IDS["staff"]
+    emp_id = "emp-staff-1"
     async with _Session() as s:
         s.add(
             Employee(
@@ -268,7 +266,7 @@ async def _staff_with_employee(client, h):
                 last_name="One",
                 email="staff.emp@example.com",
                 joining_date=date(2024, 1, 1),
-                user_id=emp_id,
+                user_id=IDS["staff"],
             )
         )
         await s.flush()
@@ -329,13 +327,16 @@ async def test_leave_apply_approve_updates_balance(client):
     nested = _data(await client.get(f"/api/v1/employees/{emp_id}/leave", headers=h))
     assert nested["total"] == 1
 
-    # staff gets a notification about the decision
+    from app.infrastructure.jobs import drain
+
+    drain.async_session_factory = _Session
+    assert await drain.drain_jobs() >= 1
     notes = _data(await client.get("/api/v1/notifications", headers=sh))
-    if notes["items"]:
-        nid = notes["items"][0]["id"]
-        assert (
-            await client.post(f"/api/v1/notifications/{nid}/read", headers=sh)
-        ).status_code == 200
+    assert notes["items"]
+    nid = notes["items"][0]["id"]
+    assert (
+        await client.post(f"/api/v1/notifications/{nid}/read", headers=sh)
+    ).status_code == 200
     assert (await client.post("/api/v1/notifications/read-all", headers=sh)).status_code == 200
 
 
@@ -609,8 +610,6 @@ async def test_users_listing_and_role_assignment(client):
 
 @pytest.mark.asyncio
 async def test_login_sets_refresh_cookie_and_logout_clears_it(client):
-    # token rotation itself (/auth/refresh) compares tz-aware datetimes, which sqlite
-    # does not store, so it is not exercised here; it needs the postgres stack.
     r = await client.post(
         "/api/v1/auth/login", json={"email": "admin@example.com", "password": "AdminPass123!"}
     )
@@ -619,9 +618,15 @@ async def test_login_sets_refresh_cookie_and_logout_clears_it(client):
     set_cookie = r.headers["set-cookie"]
     assert f"hrmf_refresh={token}" in set_cookie
     assert "httponly" in set_cookie.lower() and "path=/api/v1/auth" in set_cookie.lower()
+    refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": token})
+    assert refreshed.status_code == 200, refreshed.text
+    rotated = refreshed.json()["data"]["refresh_token"]
+    assert rotated != token
+    reuse = await client.post("/api/v1/auth/refresh", json={"refresh_token": token})
+    assert reuse.status_code == 401
     client.cookies.clear()
     assert (await client.post("/api/v1/auth/refresh")).status_code == 401
-    out = await client.post("/api/v1/auth/logout", json={"refresh_token": token})
+    out = await client.post("/api/v1/auth/logout", json={"refresh_token": rotated})
     assert out.status_code == 200
     assert (
         'hrmf_refresh=""' in out.headers["set-cookie"]

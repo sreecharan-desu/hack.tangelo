@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -57,7 +57,14 @@ class SqlEmployeeRepository:
         )
         return result.scalars().first()
 
-    def _apply_filters(self, stmt, *, search: str | None, department_id: str | None, status: str | None):
+    def _apply_filters(
+        self,
+        stmt: Select,
+        *,
+        search: str | None,
+        department_id: str | None,
+        status: str | None,
+    ) -> Select:
         stmt = stmt.where(self._active_filter())
         if search:
             pattern = f"%{search}%"

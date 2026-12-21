@@ -100,4 +100,4 @@ async def mark_all_read(
     )
     result = await uow.session.execute(stmt)
     await uow.commit()
-    return result.rowcount  # type: ignore[return-value]
+    return int(getattr(result, "rowcount", 0) or 0)

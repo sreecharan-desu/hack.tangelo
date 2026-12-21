@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, get_uow, require_permission
 from app.core.permissions import P
-from app.core.responses import success_response
+from app.core.responses import ORJSONResponse, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.users import AssignRolesRequest
 
@@ -21,7 +21,7 @@ async def list_users_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-):
+) -> ORJSONResponse:
     from app.application.users.list_users import list_users
 
     result = await list_users(uow, offset=offset, limit=limit)
@@ -50,7 +50,7 @@ async def get_user_endpoint(
     user_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.ADMIN_MANAGE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
+) -> ORJSONResponse:
     from app.application.users.get_user import get_user
 
     result = await get_user(user_id, uow)
@@ -72,7 +72,7 @@ async def assign_roles_endpoint(
     body: AssignRolesRequest,
     _user: Annotated[CurrentUser, Depends(require_permission(P.ADMIN_MANAGE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
+) -> ORJSONResponse:
     from app.application.users.assign_roles import assign_roles
 
     final_roles = await assign_roles(user_id, body.role_names, uow)

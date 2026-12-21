@@ -5,10 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import structlog
+from sqlalchemy import func, select
 
+from app.application.common.access import has_org_wide_hr_access
 from app.application.common.audit import write_audit
 from app.core.dependencies import CurrentUser, RequestContext
-from app.core.exceptions import NotFoundError, ValidationAppError
+from app.core.exceptions import ForbiddenError, NotFoundError, ValidationAppError
 from app.domain.documents.enums import DocumentStatus
 from app.infrastructure.database.models.document import Document
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
@@ -102,8 +104,6 @@ async def confirm_upload(
     ctx: RequestContext | None = None,
 ) -> Document:
     """HEAD the object in S3, verify it exists, mark document AVAILABLE."""
-    from sqlalchemy import select
-
     stmt = select(Document).where(Document.id == document_id)
     result = await uow.session.execute(stmt)
     doc = result.scalars().first()
@@ -112,10 +112,7 @@ async def confirm_upload(
     if doc.status != DocumentStatus.PENDING:
         raise ValidationAppError("Document is not in PENDING status.")
 
-    # Ownership / permission check
-    if doc.uploaded_by != actor.id and "document.upload" not in actor.permissions:
-        from app.core.exceptions import ForbiddenError
-
+    if doc.uploaded_by != actor.id and not has_org_wide_hr_access(actor):
         raise ForbiddenError("You do not own this document.")
 
     try:
@@ -164,8 +161,6 @@ async def list_documents(
     employee_id: str | None = None,
 ) -> PaginatedDocuments:
     """List documents with pagination."""
-    from sqlalchemy import func, select
-
     base = select(Document).where(Document.status != DocumentStatus.DELETED)
     count_base = select(func.count(Document.id)).where(
         Document.status != DocumentStatus.DELETED
@@ -205,8 +200,6 @@ async def get_document(
     uow: SqlAlchemyUnitOfWork,
 ) -> dict:
     """Get document metadata + short-lived signed GET URL."""
-    from sqlalchemy import select
-
     stmt = select(Document).where(
         Document.id == document_id,
         Document.status != DocumentStatus.DELETED,
@@ -246,8 +239,6 @@ async def delete_document(
     ctx: RequestContext | None = None,
 ) -> None:
     """Soft-delete a document (mark DELETED)."""
-    from sqlalchemy import select
-
     stmt = select(Document).where(
         Document.id == document_id,
         Document.status != DocumentStatus.DELETED,
@@ -257,10 +248,7 @@ async def delete_document(
     if doc is None:
         raise NotFoundError("Document not found.")
 
-    # Ownership check: owner or document.delete permission
     if doc.uploaded_by != actor.id and "document.delete" not in actor.permissions:
-        from app.core.exceptions import ForbiddenError
-
         raise ForbiddenError("You do not have permission to delete this document.")
 
     doc.status = DocumentStatus.DELETED

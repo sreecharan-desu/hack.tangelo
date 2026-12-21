@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +15,40 @@ from app.core.exceptions import AppError
 from app.core.logging import setup_logging
 from app.core.middleware import RequestIDMiddleware, TimingMiddleware
 from app.core.responses import ORJSONResponse, error_response
+from app.infrastructure.cache.redis import close_redis
+from app.presentation.api.internal.admin import router as admin_router
+from app.presentation.api.internal.health import router as health_router
+from app.presentation.api.internal.jobs import router as jobs_router
+from app.presentation.api.internal.ready import router as ready_router
+from app.presentation.api.v1.attendance import router as attendance_router
+from app.presentation.api.v1.audit import router as audit_router
+from app.presentation.api.v1.auth import router as auth_router
+from app.presentation.api.v1.departments import router as departments_router
+from app.presentation.api.v1.documents import router as documents_router
+from app.presentation.api.v1.employees import router as employees_router
+from app.presentation.api.v1.leave import leave_types_router
+from app.presentation.api.v1.leave import router as leave_router
+from app.presentation.api.v1.notifications import router as notifications_router
+from app.presentation.api.v1.performance import router as performance_router
+from app.presentation.api.v1.recruitment import (
+    applications_router as recruitment_applications_router,
+)
+from app.presentation.api.v1.recruitment import (
+    interviews_router as recruitment_interviews_router,
+)
+from app.presentation.api.v1.recruitment import (
+    jobs_router as recruitment_jobs_router,
+)
+from app.presentation.api.v1.reports import router as reports_router
+from app.presentation.api.v1.users import router as users_router
+
+logger = structlog.stdlib.get_logger("unhandled")
+
+
+@asynccontextmanager
+async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
+    yield
+    await close_redis()
 
 
 def create_app() -> FastAPI:
@@ -30,6 +68,7 @@ def create_app() -> FastAPI:
         redoc_url="/redoc" if show_docs else None,
         openapi_url="/openapi.json" if show_docs else None,
         default_response_class=ORJSONResponse,
+        lifespan=lifespan,
     )
 
     # ── Middleware (order matters – outermost first) ──────────────
@@ -82,9 +121,6 @@ def create_app() -> FastAPI:
 
     @application.exception_handler(Exception)
     async def _unhandled_error_handler(request: Request, exc: Exception) -> ORJSONResponse:
-        import structlog
-
-        logger = structlog.stdlib.get_logger("unhandled")
         await logger.aerror("unhandled_exception", exc_info=exc)
         message = "Internal server error." if settings.is_production else str(exc)
         return error_response(
@@ -92,33 +128,6 @@ def create_app() -> FastAPI:
             message=message,
             status_code=500,
         )
-
-    # ── Routers ──────────────────────────────────────────────────
-    from app.presentation.api.internal.admin import router as admin_router
-    from app.presentation.api.internal.health import router as health_router
-    from app.presentation.api.internal.jobs import router as jobs_router
-    from app.presentation.api.internal.ready import router as ready_router
-    from app.presentation.api.v1.attendance import router as attendance_router
-    from app.presentation.api.v1.audit import router as audit_router
-    from app.presentation.api.v1.auth import router as auth_router
-    from app.presentation.api.v1.departments import router as departments_router
-    from app.presentation.api.v1.documents import router as documents_router
-    from app.presentation.api.v1.employees import router as employees_router
-    from app.presentation.api.v1.leave import leave_types_router
-    from app.presentation.api.v1.leave import router as leave_router
-    from app.presentation.api.v1.notifications import router as notifications_router
-    from app.presentation.api.v1.performance import router as performance_router
-    from app.presentation.api.v1.recruitment import (
-        applications_router as recruitment_applications_router,
-    )
-    from app.presentation.api.v1.recruitment import (
-        interviews_router as recruitment_interviews_router,
-    )
-    from app.presentation.api.v1.recruitment import (
-        jobs_router as recruitment_jobs_router,
-    )
-    from app.presentation.api.v1.reports import router as reports_router
-    from app.presentation.api.v1.users import router as users_router
 
     application.include_router(health_router)
     application.include_router(jobs_router)
@@ -139,13 +148,6 @@ def create_app() -> FastAPI:
     application.include_router(recruitment_interviews_router, prefix="/api/v1")
     application.include_router(performance_router, prefix="/api/v1")
     application.include_router(reports_router, prefix="/api/v1")
-
-    # ── Shutdown hook for Redis cleanup ──────────────────────────
-    @application.on_event("shutdown")
-    async def _shutdown() -> None:
-        from app.infrastructure.cache.redis import close_redis
-
-        await close_redis()
 
     return application
 

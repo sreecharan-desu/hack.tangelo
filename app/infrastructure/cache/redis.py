@@ -41,7 +41,8 @@ async def get_redis() -> Redis | None:
 async def close_redis() -> None:
     global _client
     if _client is not None:
-        await _client.aclose()
+        close = getattr(_client, "aclose", None) or _client.close
+        await close()
         _client = None
 
 

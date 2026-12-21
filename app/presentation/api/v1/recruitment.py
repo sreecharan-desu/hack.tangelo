@@ -41,7 +41,12 @@ from app.core.dependencies import (
     require_permission,
 )
 from app.core.permissions import P, Role
-from app.core.responses import created_response, no_content_response, success_response
+from app.core.responses import (
+    ORJSONResponse,
+    created_response,
+    no_content_response,
+    success_response,
+)
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.recruitment import (
     CreateApplicationRequest,
@@ -67,7 +72,7 @@ async def create_job_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = CreateJobInput(
         title=body.title,
         description=body.description,
@@ -93,7 +98,7 @@ async def list_jobs_endpoint(
     department_id: str | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-):
+) -> ORJSONResponse:
     result = await list_jobs(
         uow, status=status, department_id=department_id, offset=offset, limit=limit
     )
@@ -112,7 +117,7 @@ async def get_job_endpoint(
     job_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
+) -> ORJSONResponse:
     result = await get_job(uow, job_id)
     return success_response(data=asdict(result))
 
@@ -124,7 +129,7 @@ async def update_job_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = UpdateJobInput(
         title=body.title,
         description=body.description,
@@ -148,7 +153,7 @@ async def delete_job_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_MANAGE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     await delete_job(uow, user, job_id, ctx)
     return no_content_response()
 
@@ -159,7 +164,7 @@ async def publish_job_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_MANAGE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     result = await publish_job(uow, user, job_id, ctx)
     return success_response(data=asdict(result), message="Job published.")
 
@@ -170,7 +175,7 @@ async def close_job_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_MANAGE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     result = await close_job(uow, user, job_id, ctx)
     return success_response(data=asdict(result), message="Job closed.")
 
@@ -188,7 +193,7 @@ async def create_application_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = CreateApplicationInput(
         job_id=body.job_id,
         candidate_name=body.candidate_name,
@@ -209,7 +214,7 @@ async def list_applications_endpoint(
     stage: str | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-):
+) -> ORJSONResponse:
     result = await list_applications(
         uow, job_id=job_id, stage=stage, offset=offset, limit=limit
     )
@@ -228,7 +233,7 @@ async def get_application_endpoint(
     application_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
+) -> ORJSONResponse:
     result = await get_application(uow, application_id)
     return success_response(data=asdict(result))
 
@@ -240,7 +245,7 @@ async def update_application_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = UpdateApplicationInput(
         candidate_phone=body.candidate_phone,
         resume_document_id=body.resume_document_id,
@@ -257,7 +262,7 @@ async def move_stage_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = MoveStageInput(stage=body.stage, note=body.note)
     result = await move_application_stage(uow, user, application_id, data, ctx)
     return success_response(data=asdict(result), message="Application stage updated.")
@@ -272,7 +277,7 @@ async def create_interview_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = CreateInterviewInput(
         interviewer_id=body.interviewer_id,
         scheduled_at=body.scheduled_at.isoformat(),
@@ -291,7 +296,7 @@ async def list_interviews_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-):
+) -> ORJSONResponse:
     # INTERVIEWER role sees only assigned interviews (resource policy)
     if Role.INTERVIEWER in user.roles and P.RECRUITMENT_MANAGE not in user.permissions:
         from app.application.recruitment.use_cases import _interview_to_dto
@@ -319,7 +324,7 @@ async def create_feedback_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = CreateFeedbackInput(
         rating=body.rating,
         strengths=body.strengths,
@@ -338,7 +343,7 @@ async def update_interview_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = UpdateInterviewInput(
         scheduled_at=body.scheduled_at.isoformat() if body.scheduled_at else None,
         duration_minutes=body.duration_minutes,

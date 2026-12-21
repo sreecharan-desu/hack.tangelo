@@ -9,7 +9,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
-      "excludeFiles": "{tests/**,.venv/**,node_modules/**,.agents/**,.git/**,**/*.md}"
+      "excludeFiles": "{tests/**,.venv/**,node_modules/**,.git/**,**/*.md}"
     }
   },
   "crons": [

@@ -1,8 +1,6 @@
 # HRMF — Frontend Developer Contract
 
-This document is the **API contract** for the HR web portal and the Expo React Native staff app.
-
-Also read: [`FRONTEND_AGENT.md`](./FRONTEND_AGENT.md) (agent build brief) and root [`AGENTS.md`](../AGENTS.md).
+This document is the API contract for the HR web portal and the Expo React Native staff app.
 
 ---
 
@@ -143,7 +141,7 @@ Success `data` includes:
 The server also sets cookie:
 
 - Name: `hrmf_refresh`
-- HttpOnly, `SameSite=None`, `Secure` in production
+- HttpOnly; `SameSite=Lax` in development, `SameSite=None` and `Secure` in production
 - Path: `/api/v1/auth`
 
 ### Web portal

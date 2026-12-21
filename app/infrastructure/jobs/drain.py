@@ -7,9 +7,12 @@ from datetime import UTC, datetime
 import structlog
 from sqlalchemy import select, update
 
+import app.core.database as database
 from app.infrastructure.database.models.jobs import BackgroundJob
-from app.infrastructure.database.session import async_session_factory
 from app.infrastructure.jobs.handlers import HANDLER_MAP
+
+# Kept as a module attribute so existing tests can monkeypatch the session factory.
+async_session_factory = database.async_session_factory
 
 logger = structlog.stdlib.get_logger(__name__)
 
@@ -20,7 +23,8 @@ _BATCH_SIZE = 20
 async def drain_jobs(batch_size: int = _BATCH_SIZE) -> int:
     """Claim and process a batch of PENDING jobs. Returns count processed."""
     processed = 0
-    async with async_session_factory() as session:
+    factory = async_session_factory or database.async_session_factory
+    async with factory() as session:
         stmt = (
             select(BackgroundJob)
             .where(

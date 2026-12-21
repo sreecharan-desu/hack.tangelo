@@ -20,7 +20,7 @@ async def _check_parent_cycle(
 ) -> None:
     """Walk the parent chain upward; error if we hit department_id."""
     visited: set[str] = set()
-    current = new_parent_id
+    current: str | None = new_parent_id
     while current:
         if current == department_id:
             raise ValidationAppError("Setting this parent would create a cycle.")
@@ -86,6 +86,9 @@ async def update_department(
             request_context=ctx,
         )
         await uow.commit()
-        department = await uow.departments.get_by_id(department_id)  # type: ignore[assignment]
+        refreshed = await uow.departments.get_by_id(department_id)
+        if refreshed is None:
+            raise NotFoundError("Department not found.")
+        department = refreshed
 
     return department

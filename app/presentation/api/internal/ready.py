@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 
 from app.core.dependencies import require_internal_token
+from app.core.responses import ORJSONResponse
 from app.infrastructure.cache.redis import get_redis
 from app.infrastructure.database.session import async_session_factory
 
@@ -17,7 +18,7 @@ router = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=Fals
 @router.get("/ready")
 async def readiness_check(
     _guard: Annotated[None, Depends(require_internal_token)],
-):
+) -> ORJSONResponse:
     checks: dict[str, str] = {}
 
     # Postgres
@@ -41,8 +42,6 @@ async def readiness_check(
 
     all_ok = all(v == "ok" for v in checks.values())
     status_code = 200 if all_ok else 503
-
-    from app.core.responses import ORJSONResponse
 
     return ORJSONResponse(
         content={

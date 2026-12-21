@@ -6,7 +6,27 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.application.common.policies import can_view_compensation, can_view_employee
+from app.application.common.access import (
+    can_access_employee,
+    has_org_wide_hr_access,
+    require_employee_access,
+)
+from app.application.common.policies import can_view_compensation
+from app.application.employees.create_employee import CreateEmployeeInput, create_employee
+from app.application.employees.delete_employee import soft_delete_employee
+from app.application.employees.get_employee import get_employee
+from app.application.employees.list_employees import list_employees
+from app.application.employees.nested_reads import (
+    get_employee_attendance,
+    get_employee_documents,
+    get_employee_leave,
+    get_employee_performance,
+)
+from app.application.employees.update_compensation import (
+    CompensationInput,
+    update_compensation,
+)
+from app.application.employees.update_employee import update_employee
 from app.core.dependencies import (
     CurrentUser,
     RequestContext,
@@ -17,7 +37,8 @@ from app.core.dependencies import (
 )
 from app.core.exceptions import ForbiddenError
 from app.core.permissions import P
-from app.core.responses import created_response, success_response
+from app.core.responses import ORJSONResponse, created_response, success_response
+from app.infrastructure.database.models.employee import Employee
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.employees import (
     CreateEmployeeRequest,
@@ -30,7 +51,7 @@ router = APIRouter(prefix="/employees", tags=["Employees"])
 
 # ── Helpers ──────────────────────────────────────────────────────────
 
-def _employee_dict(emp, *, include_compensation: bool = False):
+def _employee_dict(emp: Employee, *, include_compensation: bool = False) -> dict:
     """Serialise an Employee ORM instance to a response dict."""
     data = {
         "id": emp.id,
@@ -67,18 +88,13 @@ def _employee_dict(emp, *, include_compensation: bool = False):
     return data
 
 
-async def _resolve_actor_employee(actor: CurrentUser, uow: SqlAlchemyUnitOfWork):
-    """Return the Employee record linked to the current actor, or None."""
-    return await uow.employees.get_by_user_id(actor.id)
-
-
-def _can_access_employee(actor: CurrentUser, emp, *, actor_employee=None) -> bool:
-    """Resource-level check: broad perm, self, or direct manager."""
-    if P.EMPLOYEE_READ in actor.permissions:
-        return True
-    if can_view_employee(actor, emp.user_id):
-        return True
-    return bool(actor_employee and emp.manager_id == actor_employee.id)
+async def _require_nested_access(
+    employee_id: str,
+    user: CurrentUser,
+    uow: SqlAlchemyUnitOfWork,
+) -> None:
+    employee = await get_employee(employee_id, uow)
+    await require_employee_access(user, employee, uow)
 
 
 # ── POST /employees ──────────────────────────────────────────────────
@@ -89,9 +105,7 @@ async def create_employee_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
-    from app.application.employees.create_employee import CreateEmployeeInput, create_employee
-
+) -> ORJSONResponse:
     inp = CreateEmployeeInput(
         employee_code=body.employee_code,
         first_name=body.first_name,
@@ -124,9 +138,7 @@ async def list_employees_endpoint(
     search: str | None = Query(None),
     department_id: str | None = Query(None),
     status: str | None = Query(None),
-):
-    from app.application.employees.list_employees import list_employees
-
+) -> ORJSONResponse:
     if P.EMPLOYEE_READ not in user.permissions:
         raise ForbiddenError("Missing required permission: employee.read")
 
@@ -140,24 +152,23 @@ async def list_employees_endpoint(
     )
 
     # Resource-level filtering for EMPLOYEE / MANAGER roles
-    actor_employee = await _resolve_actor_employee(user, uow)
-    has_broad = any(
-        r in user.roles for r in ("SUPER_ADMIN", "HR_ADMIN", "HR_MANAGER", "HR_EXECUTIVE")
-    )
+    has_broad = has_org_wide_hr_access(user)
 
     if has_broad:
         items = [_employee_dict(e) for e in result.items]
+        total = result.total
     else:
-        items = [
-            _employee_dict(e)
-            for e in result.items
-            if _can_access_employee(user, e, actor_employee=actor_employee)
-        ]
+        visible = []
+        for employee in result.items:
+            if await can_access_employee(user, employee, uow):
+                visible.append(employee)
+        items = [_employee_dict(e) for e in visible]
+        total = len(items)
 
     return success_response(
         data={
             "items": items,
-            "total": result.total if has_broad else len(items),
+            "total": total,
             "offset": result.offset,
             "limit": result.limit,
         }
@@ -171,14 +182,9 @@ async def get_employee_endpoint(
     employee_id: str,
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
-    from app.application.employees.get_employee import get_employee
-
+) -> ORJSONResponse:
     employee = await get_employee(employee_id, uow)
-
-    actor_employee = await _resolve_actor_employee(user, uow)
-    if not _can_access_employee(user, employee, actor_employee=actor_employee):
-        raise ForbiddenError("You do not have access to this employee record.")
+    await require_employee_access(user, employee, uow)
 
     include_comp = can_view_compensation(user, employee.user_id)
     return success_response(
@@ -195,9 +201,7 @@ async def update_employee_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
-    from app.application.employees.update_employee import update_employee
-
+) -> ORJSONResponse:
     updates = body.model_dump(exclude_unset=True)
     employee = await update_employee(
         employee_id, updates, uow, actor_id=user.id, ctx=ctx
@@ -213,9 +217,7 @@ async def delete_employee_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_DELETE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
-    from app.application.employees.delete_employee import soft_delete_employee
-
+) -> ORJSONResponse:
     await soft_delete_employee(employee_id, uow, actor_id=user.id, ctx=ctx)
     return success_response(message="Employee deleted.")
 
@@ -229,12 +231,7 @@ async def update_compensation_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_COMPENSATION_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
-    from app.application.employees.update_compensation import (
-        CompensationInput,
-        update_compensation,
-    )
-
+) -> ORJSONResponse:
     inp = CompensationInput(
         salary=body.salary,
         currency=body.currency,
@@ -264,9 +261,8 @@ async def employee_attendance_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-):
-    from app.application.employees.nested_reads import get_employee_attendance
-
+) -> ORJSONResponse:
+    await _require_nested_access(employee_id, user, uow)
     result = await get_employee_attendance(employee_id, uow, offset=offset, limit=limit)
     return success_response(
         data={
@@ -285,9 +281,8 @@ async def employee_leave_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-):
-    from app.application.employees.nested_reads import get_employee_leave
-
+) -> ORJSONResponse:
+    await _require_nested_access(employee_id, user, uow)
     result = await get_employee_leave(employee_id, uow, offset=offset, limit=limit)
     return success_response(
         data={
@@ -306,9 +301,8 @@ async def employee_documents_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-):
-    from app.application.employees.nested_reads import get_employee_documents
-
+) -> ORJSONResponse:
+    await _require_nested_access(employee_id, user, uow)
     result = await get_employee_documents(employee_id, uow, offset=offset, limit=limit)
     return success_response(
         data={
@@ -327,9 +321,8 @@ async def employee_performance_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-):
-    from app.application.employees.nested_reads import get_employee_performance
-
+) -> ORJSONResponse:
+    await _require_nested_access(employee_id, user, uow)
     result = await get_employee_performance(employee_id, uow, offset=offset, limit=limit)
     return success_response(
         data={

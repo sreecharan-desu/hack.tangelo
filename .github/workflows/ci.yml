@@ -30,7 +30,6 @@ jobs:
 
       - name: Mypy
         run: mypy app
-        continue-on-error: true  # informational until all stubs resolved
 
   test:
     runs-on: ubuntu-latest
@@ -77,6 +76,9 @@ jobs:
 
       - name: Install dependencies
         run: uv pip install --system -e ".[dev]"
+
+      - name: Install redis-server for live Redis tests
+        run: sudo apt-get update && sudo apt-get install -y redis-server
 
       - name: Run migrations
         run: alembic upgrade head

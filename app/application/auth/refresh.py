@@ -42,7 +42,10 @@ async def rotate_refresh_token(
         await uow.commit()
         raise AuthError("Refresh token reuse detected. All sessions revoked.")
 
-    if existing.expires_at < datetime.now(UTC):
+    expires_at = existing.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at < datetime.now(UTC):
         raise AuthError("Refresh token expired.")
 
     # Revoke old token

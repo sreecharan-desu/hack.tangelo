@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from app.core.dependencies import CurrentUser, get_uow, require_permission
 from app.core.permissions import P
-from app.core.responses import success_response
+from app.core.responses import ORJSONResponse, success_response
 from app.infrastructure.database.models.audit import AuditLog
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 
@@ -25,7 +25,7 @@ async def list_audit_logs_endpoint(
     entity_type: str | None = Query(None),
     actor_id: str | None = Query(None),
     action: str | None = Query(None),
-):
+) -> ORJSONResponse:
     base = select(AuditLog)
     count_base = select(func.count(AuditLog.id))
 
