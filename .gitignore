@@ -16,7 +16,8 @@ ENV/
 
 # Environment files
 .env
-.env.local
+.env.*
+!.env.example
 
 # Type checking / linting / testing caches
 .mypy_cache/
@@ -38,11 +39,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Node (keep package.json, package-lock.json, neon.ts, .neon)
+# Node / deploy
 node_modules/
-.vercel
-.env*
-
-.env.vercel.production.local
-.vercel
-.venv/
+.vercel/
