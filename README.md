@@ -3,42 +3,116 @@
 [![ci](https://github.com/sreecharan-desu/hrms-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/sreecharan-desu/hrms-backend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-HR management API: auth, employees, attendance, leave, documents, recruitment, and reports.
+FastAPI service for HR operations: authentication, employees, departments, attendance, leave, documents, recruitment, performance, notifications, audit logs, and reports.
 
-Live docs: https://hrms-backend-silk.vercel.app/docs · Frontend contract: [docs/FRONTEND.md](docs/FRONTEND.md)
+Production API: https://hrms-backend-silk.vercel.app  
+Client contract: [docs/FRONTEND.md](docs/FRONTEND.md)
 
-## Run locally
+## Architecture
 
-Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), Postgres 15+, and Redis 7+ (MinIO/S3 for documents).
+```
+HTTP clients
+  → FastAPI presentation (`/api/v1/*`, `/internal/*`)
+  → application use cases and RBAC checks
+  → domain rules
+  → SQLAlchemy / Postgres, Redis, S3-compatible storage, job outbox
+```
+
+| Concern | Implementation |
+|---|---|
+| API | FastAPI, ORJSON responses, `{success, data, message}` envelope |
+| Auth | Argon2 passwords, HS256 access tokens, rotating refresh tokens |
+| Authorization | Role permissions plus resource checks (self, manager, HR) |
+| Persistence | Async SQLAlchemy 2, Alembic, Postgres |
+| Cache / lockout | Redis, with no-op fallback if Redis is down |
+| Files | Presigned S3/MinIO upload and download |
+| Jobs | Postgres outbox drained by `/internal/jobs/drain` or the ARQ worker |
+| Deploy | Docker, or Vercel Python function (`api/index.py`) |
+
+`/internal/*` is for health checks, readiness, cron drain, and cache maintenance. Clients should not call those routes.
+
+## API overview
+
+All business routes are under `/api/v1`.
+
+| Area | Paths |
+|---|---|
+| Auth | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/verify-otp`, `/auth/reset-password`, `GET /auth/me` |
+| Users | `GET /users`, `GET /users/{id}`, `PUT /users/{id}/roles` |
+| Employees | `POST/GET /employees`, `GET/PATCH/DELETE /employees/{id}`, compensation and nested attendance/leave/documents/performance |
+| Departments | `POST/GET /departments`, `GET/PATCH/DELETE /departments/{id}`, `GET /departments/{id}/children` |
+| Attendance | `POST /attendance/check-in`, `/check-out`, `/manual`, `GET /attendance`, `GET/PATCH /attendance/{id}` |
+| Leave | `POST/GET /leaves`, `GET /leaves/balances/me`, approve/reject/cancel, `GET /leave-types` |
+| Documents | presigned `POST /documents/upload`, confirm, list, get, delete |
+| Recruitment | jobs, applications, stage moves, interviews, feedback |
+| Performance | cycles, reviews, submit, approve |
+| Other | notifications, audit logs, headcount / attendance / leave reports |
+
+OpenAPI is served at `/docs` when `DOCS_ENABLED=true` or `APP_ENV` is not `production`.
+
+## Local setup
+
+Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), Postgres 15+, Redis 7+. MinIO or S3 is needed for document upload.
 
 ```bash
 cp .env.example .env
+# set DATABASE_URL, JWT_SECRET_KEY, and REDIS_URL
 uv venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
 alembic upgrade head
 python scripts/seed.py
-uvicorn app.main:app --reload   # http://localhost:8000/docs
+uvicorn app.main:app --reload
 ```
 
-Or `docker compose up -d` (api, worker, redis, minio; `--profile test` adds Postgres on 5433).
+The API listens on http://localhost:8000. Interactive docs: http://localhost:8000/docs.
 
-## Stack
+Docker:
 
-FastAPI · Python 3.12 · async SQLAlchemy 2 · Alembic · Postgres (Neon) · Redis · S3/MinIO · ARQ worker · Vercel Python function (`api/index.py`)
+```bash
+docker compose up -d
+# optional local Postgres on 5433
+docker compose --profile test up -d postgres-test
+```
 
-Clean architecture: presentation → application → domain ← infrastructure. See [docs/FRONTEND.md](docs/FRONTEND.md) for the client contract.
+### Environment
+
+Copy `.env.example` and fill in real values. Important settings:
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Async SQLAlchemy URL (`postgresql+asyncpg://...`) |
+| `DATABASE_URL_UNPOOLED` | Direct URL used by Alembic |
+| `REDIS_URL` | Cache, login lockout, OTP attempt limits |
+| `JWT_SECRET_KEY` | HS256 secret, at least 32 bytes |
+| `CORS_ORIGINS` | Allowed browser origins |
+| `STORAGE_*` | Bucket and credentials for presigned URLs |
+| `SMTP_*` | Outbound mail for password reset |
+| `INTERNAL_API_TOKEN` | Header for `/internal/ready` and cache clear |
+| `CRON_SECRET` | Bearer or `X-Cron-Secret` for job drain |
+| `DOCS_ENABLED` | Force-enable OpenAPI in production |
+
+`scripts/seed.py` refuses to run when `APP_ENV=production`. It creates roles, permissions, leave types, and a local admin from `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD`.
 
 ## Tests
 
 ```bash
 pytest -q --cov=app --cov-report=term-missing
-ruff check app tests && mypy app
+ruff check app tests
+mypy app
 ```
 
-CI runs the same suite with coverage printed in the job log. Local load numbers and method: [benchmarks/README.md](benchmarks/README.md).
+API tests use in-memory SQLite. CI also starts Postgres and Redis, runs migrations, then the same pytest suite.
+
+Local load-test notes: [benchmarks/README.md](benchmarks/README.md).
+
+## Deployment
+
+- **Docker:** build the image from the included `Dockerfile` and run migrations before serving traffic.
+- **Vercel:** `api/index.py` exports the FastAPI app. `vercel.json` rewrites all paths to that function and schedules a daily drain of `/internal/jobs/drain`. Set the production environment variables in the Vercel project, including `CRON_SECRET`.
+- Run `alembic upgrade head` against the target database before a release that includes schema changes.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
 
-Built by [SreeCharan Desu](https://www.sreecharandesu.in) · [more projects](https://www.sreecharandesu.in/work)
+Maintained by [SreeCharan Desu](https://www.sreecharandesu.in).
