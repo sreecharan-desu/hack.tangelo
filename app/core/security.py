@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerificationError
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
 from app.core.config import get_settings
 
 _ph = PasswordHasher()
+
+_RESERVED_ACCESS_CLAIMS = frozenset({"sub", "iat", "exp", "type", "nbf", "jti"})
 
 
 # ── Password hashing ─────────────────────────────────────────────────
@@ -27,8 +30,17 @@ def verify_password(plain: str, hashed: str) -> bool:
     """Return True when *plain* matches *hashed*; False otherwise."""
     try:
         return _ph.verify(hashed, plain)
-    except VerificationError:
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
+
+
+def secrets_equal(provided: str | None, expected: str) -> bool:
+    """Constant-time comparison for API tokens and shared secrets."""
+    if not expected:
+        return False
+    left = hashlib.sha256((provided or "").encode()).digest()
+    right = hashlib.sha256(expected.encode()).digest()
+    return hmac.compare_digest(left, right)
 
 
 # ── JWT access tokens ────────────────────────────────────────────────
@@ -49,7 +61,9 @@ def create_access_token(
         "type": "access",
     }
     if extra:
-        payload.update(extra)
+        for key, value in extra.items():
+            if key not in _RESERVED_ACCESS_CLAIMS:
+                payload[key] = value
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 

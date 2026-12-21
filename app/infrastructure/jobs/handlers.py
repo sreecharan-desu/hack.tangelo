@@ -5,14 +5,18 @@ from __future__ import annotations
 from typing import Any
 
 import structlog
+from sqlalchemy import select
+
+import app.core.database as database
+import app.infrastructure.email.smtp as smtp
+from app.infrastructure.database.models.employee import Employee
+from app.infrastructure.database.models.notification import Notification
 
 logger = structlog.stdlib.get_logger(__name__)
 
 
 async def handle_email_send(payload: dict[str, Any]) -> None:
-    from app.infrastructure.email.smtp import send_email
-
-    await send_email(
+    await smtp.send_email(
         to=payload["to"],
         subject=payload["subject"],
         body_text=payload["body_text"],
@@ -22,10 +26,7 @@ async def handle_email_send(payload: dict[str, Any]) -> None:
 
 async def handle_notification_create(payload: dict[str, Any]) -> None:
     """Persist an in-app notification from a background job."""
-    from app.infrastructure.database.models.notification import Notification
-    from app.infrastructure.database.session import async_session_factory
-
-    async with async_session_factory() as session:
+    async with database.async_session_factory() as session:
         notif = Notification(
             user_id=payload["user_id"],
             title=payload["title"],
@@ -36,6 +37,32 @@ async def handle_notification_create(payload: dict[str, Any]) -> None:
         session.add(notif)
         await session.commit()
     await logger.ainfo("notification_created", user_id=payload["user_id"])
+
+
+async def handle_leave_approved_notification(payload: dict[str, Any]) -> None:
+    """Notify the employee that a leave request was approved."""
+    employee_id = payload["employee_id"]
+    async with database.async_session_factory() as session:
+        result = await session.execute(select(Employee).where(Employee.id == employee_id))
+        employee = result.scalars().first()
+        if employee is None or not employee.user_id:
+            await logger.awarning(
+                "leave_notification_skipped",
+                employee_id=employee_id,
+                reason="employee missing or has no linked user",
+            )
+            return
+        session.add(
+            Notification(
+                user_id=employee.user_id,
+                title="Leave approved",
+                body="Your leave request was approved.",
+                link=f"/leaves/{payload['leave_request_id']}",
+            )
+        )
+        await session.commit()
+        user_id = employee.user_id
+    await logger.ainfo("leave_approved_notification", user_id=user_id)
 
 
 async def handle_sms_send(payload: dict[str, Any]) -> None:
@@ -51,5 +78,6 @@ async def handle_sms_send(payload: dict[str, Any]) -> None:
 HANDLER_MAP: dict[str, Any] = {
     "email.send": handle_email_send,
     "notification.create": handle_notification_create,
+    "leave.approved_notification": handle_leave_approved_notification,
     "sms.send": handle_sms_send,
 }

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from typing import Any
 
 import boto3
 from botocore.config import Config as BotoConfig
@@ -17,7 +18,7 @@ from app.core.config import Settings, get_settings
 _client = None
 
 
-def _get_s3_client(settings: Settings | None = None):
+def _get_s3_client(settings: Settings | None = None) -> Any:
     global _client
     if _client is not None:
         return _client
@@ -36,7 +37,8 @@ def _get_s3_client(settings: Settings | None = None):
 
 def generate_storage_key(filename: str) -> str:
     """Create a unique object key: ``documents/<uuid>/<filename>``."""
-    return f"documents/{uuid.uuid4().hex}/{filename}"
+    safe_name = filename.replace("\\", "/").rsplit("/", 1)[-1].strip() or "upload"
+    return f"documents/{uuid.uuid4().hex}/{safe_name}"
 
 
 @dataclass(frozen=True, slots=True)

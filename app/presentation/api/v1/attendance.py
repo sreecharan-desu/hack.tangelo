@@ -18,6 +18,12 @@ from app.application.attendance.use_cases import (
     list_attendance,
     update_attendance,
 )
+from app.application.common.access import (
+    can_access_employee,
+    has_org_wide_hr_access,
+    require_actor_employee,
+    resolve_attendance_employee_id,
+)
 from app.core.dependencies import (
     CurrentUser,
     RequestContext,
@@ -26,8 +32,9 @@ from app.core.dependencies import (
     get_uow,
     require_permission,
 )
+from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import P
-from app.core.responses import created_response, success_response
+from app.core.responses import ORJSONResponse, created_response, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.attendance import (
     ManualAttendanceRequest,
@@ -42,9 +49,9 @@ async def check_in_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-    employee_id: str | None = Query(None, description="Defaults to current user's ID"),
-):
-    eid = employee_id or user.id
+    employee_id: str | None = Query(None, description="Defaults to the linked employee profile"),
+) -> ORJSONResponse:
+    eid = await resolve_attendance_employee_id(user, uow, employee_id)
     result = await check_in(uow, user, eid, ctx)
     return created_response(data=asdict(result), message="Checked in successfully.")
 
@@ -55,8 +62,8 @@ async def check_out_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
     employee_id: str | None = Query(None),
-):
-    eid = employee_id or user.id
+) -> ORJSONResponse:
+    eid = await resolve_attendance_employee_id(user, uow, employee_id)
     result = await check_out(uow, user, eid, ctx)
     return success_response(data=asdict(result), message="Checked out successfully.")
 
@@ -70,10 +77,22 @@ async def list_attendance_endpoint(
     date_to: date | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-):
+) -> ORJSONResponse:
+    scoped_employee_id = employee_id
+    if not has_org_wide_hr_access(user):
+        if scoped_employee_id is None:
+            actor_employee = await require_actor_employee(user, uow)
+            scoped_employee_id = actor_employee.id
+        else:
+            employee = await uow.employees.get_by_id(scoped_employee_id)
+            if employee is None:
+                raise NotFoundError("Employee not found.")
+            if not await can_access_employee(user, employee, uow):
+                raise ForbiddenError("You can only view your own attendance.")
+
     result = await list_attendance(
         uow,
-        employee_id=employee_id,
+        employee_id=scoped_employee_id,
         date_from=date_from,
         date_to=date_to,
         offset=offset,
@@ -98,10 +117,11 @@ async def get_employee_attendance_endpoint(
     date_to: date | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-):
-    if employee_id != user.id and P.ATTENDANCE_READ not in user.permissions:
-        from app.core.exceptions import ForbiddenError
-
+) -> ORJSONResponse:
+    employee = await uow.employees.get_by_id(employee_id)
+    if employee is None:
+        raise NotFoundError("Employee not found.")
+    if not await can_access_employee(user, employee, uow):
         raise ForbiddenError("You can only view your own attendance.")
 
     result = await get_employee_attendance(
@@ -128,7 +148,7 @@ async def manual_attendance_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.ATTENDANCE_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = ManualAttendanceInput(
         employee_id=body.employee_id,
         work_date=body.work_date,
@@ -148,7 +168,7 @@ async def update_attendance_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.ATTENDANCE_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-):
+) -> ORJSONResponse:
     data = UpdateAttendanceInput(
         check_in=body.check_in,
         check_out=body.check_out,

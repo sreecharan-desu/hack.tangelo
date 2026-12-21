@@ -7,19 +7,20 @@ DB access – callers must supply the data needed for the decision.
 
 from __future__ import annotations
 
+from app.application.common.access import has_org_wide_hr_access
 from app.core.dependencies import CurrentUser
 from app.core.permissions import P
 
 
 def can_view_employee(actor: CurrentUser, employee_user_id: str | None) -> bool:
-    """The actor may view the employee if they own the record or hold employee.read."""
-    if P.EMPLOYEE_READ in actor.permissions:
+    """The actor may view the employee if they own the record or have org-wide HR access."""
+    if has_org_wide_hr_access(actor):
         return True
     return employee_user_id is not None and actor.id == employee_user_id
 
 
 def can_update_employee(actor: CurrentUser, employee_user_id: str | None) -> bool:
-    if P.EMPLOYEE_UPDATE in actor.permissions:
+    if P.EMPLOYEE_UPDATE in actor.permissions and has_org_wide_hr_access(actor):
         return True
     return employee_user_id is not None and actor.id == employee_user_id
 

@@ -9,10 +9,11 @@ Usage::
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from types import TracebackType
 from typing import Self
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.infrastructure.database.repositories.attendance import SqlAttendanceRepository
 from app.infrastructure.database.repositories.departments import SqlDepartmentRepository
@@ -54,7 +55,10 @@ class SqlAlchemyUnitOfWork:
 
     session: AsyncSession
 
-    def __init__(self, session_factory=async_session_factory) -> None:
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession] | Callable[[], AsyncSession] = async_session_factory,
+    ) -> None:
         self._session_factory = session_factory
         self._users: SqlUserRepository | None = None
         self._roles: SqlRoleRepository | None = None

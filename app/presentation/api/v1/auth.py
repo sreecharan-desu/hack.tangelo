@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, Depends, Response
 
+from app.application.auth.forgot_password import forgot_password
+from app.application.auth.login import login
+from app.application.auth.logout import logout
+from app.application.auth.me import get_me
+from app.application.auth.refresh import rotate_refresh_token
+from app.application.auth.reset_password import reset_password
+from app.application.auth.verify_otp import verify_otp
 from app.core.config import get_settings
 from app.core.dependencies import (
     CurrentUser,
@@ -14,7 +21,8 @@ from app.core.dependencies import (
     get_request_context,
     get_uow,
 )
-from app.core.responses import success_response
+from app.core.exceptions import AuthError
+from app.core.responses import ORJSONResponse, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.auth import (
     ForgotPasswordRequest,
@@ -30,6 +38,11 @@ _COOKIE_NAME = "hrmf_refresh"
 _COOKIE_PATH = "/api/v1/auth"
 
 
+def _cookie_samesite() -> Literal["lax", "none"]:
+    settings = get_settings()
+    return "none" if settings.is_production else "lax"
+
+
 def _set_refresh_cookie(response: Response, token: str) -> None:
     settings = get_settings()
     response.set_cookie(
@@ -37,17 +50,19 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
         value=token,
         httponly=True,
         secure=settings.is_production,
-        samesite="none",
+        samesite=_cookie_samesite(),
         path=_COOKIE_PATH,
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
     )
 
 
 def _delete_refresh_cookie(response: Response) -> None:
+    settings = get_settings()
     response.delete_cookie(
         key=_COOKIE_NAME,
         httponly=True,
-        samesite="none",
+        secure=settings.is_production,
+        samesite=_cookie_samesite(),
         path=_COOKIE_PATH,
     )
 
@@ -58,9 +73,7 @@ async def login_endpoint(
     response: Response,
     ctx: Annotated[RequestContext, Depends(get_request_context)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
-    from app.application.auth.login import login
-
+) -> ORJSONResponse:
     result = await login(
         email=body.email,
         password=body.password,
@@ -92,10 +105,7 @@ async def refresh_endpoint(
     body: LogoutRequest | None = None,
     hrmf_refresh: Annotated[str | None, Cookie()] = None,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)] = None,  # type: ignore[assignment]
-):
-    from app.application.auth.refresh import rotate_refresh_token
-    from app.core.exceptions import AuthError
-
+) -> ORJSONResponse:
     raw_token = (body.refresh_token if body and body.refresh_token else None) or hrmf_refresh
     if not raw_token:
         raise AuthError("No refresh token provided.")
@@ -110,8 +120,6 @@ async def refresh_endpoint(
         },
         message="Token refreshed.",
     )
-    # set the cookie on the response we return; mutating the injected
-    # `response` is discarded when an explicit Response is returned.
     _set_refresh_cookie(out, result.refresh_token)
     return out
 
@@ -122,10 +130,7 @@ async def logout_endpoint(
     body: LogoutRequest | None = None,
     hrmf_refresh: Annotated[str | None, Cookie()] = None,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)] = None,  # type: ignore[assignment]
-):
-    from app.application.auth.logout import logout
-    from app.core.exceptions import AuthError
-
+) -> ORJSONResponse:
     raw_token = (body.refresh_token if body and body.refresh_token else None) or hrmf_refresh
     if not raw_token:
         raise AuthError("No refresh token provided.")
@@ -140,9 +145,7 @@ async def logout_endpoint(
 async def forgot_password_endpoint(
     body: ForgotPasswordRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
-    from app.application.auth.forgot_password import forgot_password
-
+) -> ORJSONResponse:
     await forgot_password(email=body.email, uow=uow)
     return success_response(
         message="If the email is registered, a password reset OTP has been sent."
@@ -153,9 +156,7 @@ async def forgot_password_endpoint(
 async def verify_otp_endpoint(
     body: VerifyOTPRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
-    from app.application.auth.verify_otp import verify_otp
-
+) -> ORJSONResponse:
     result = await verify_otp(email=body.email, otp=body.otp, uow=uow)
     return success_response(
         data={"reset_token": result.reset_token},
@@ -167,9 +168,7 @@ async def verify_otp_endpoint(
 async def reset_password_endpoint(
     body: ResetPasswordRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
-    from app.application.auth.reset_password import reset_password
-
+) -> ORJSONResponse:
     await reset_password(
         email=body.email,
         reset_token=body.reset_token,
@@ -183,9 +182,7 @@ async def reset_password_endpoint(
 async def me_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-):
-    from app.application.auth.me import get_me
-
+) -> ORJSONResponse:
     result = await get_me(user_id=user.id, uow=uow)
     return success_response(
         data={

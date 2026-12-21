@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     # ── JWT ──────────────────────────────────────────────────────────
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
+
+    @field_validator("JWT_SECRET_KEY")
+    @classmethod
+    def _jwt_secret_min_length(cls, value: str) -> str:
+        if len(value.encode()) < 32:
+            raise ValueError("JWT_SECRET_KEY must be at least 32 bytes")
+        return value
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
@@ -93,4 +100,4 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Cached singleton – import this wherever settings are needed."""
-    return Settings()  # type: ignore[call-arg]
+    return Settings()

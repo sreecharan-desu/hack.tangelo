@@ -16,7 +16,8 @@ from app.core.config import Settings, get_settings
 from app.core.database import async_session_factory
 from app.core.exceptions import AuthError, ForbiddenError
 from app.core.permissions import ROLE_PERMISSIONS
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, secrets_equal
+from app.domain.users.enums import UserStatus
 from app.infrastructure.cache.redis import (
     cache_user_permissions,
     get_cached_permissions,
@@ -85,23 +86,29 @@ class CurrentUser:
 
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)] = None,
+    uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)] = None,  # type: ignore[assignment]
 ) -> CurrentUser:
-    """Decode the Bearer token and return a lightweight ``CurrentUser``."""
+    """Decode the Bearer token, load the user, and return a ``CurrentUser``."""
     if credentials is None:
         raise AuthError("Missing authentication token.")
     try:
         payload = decode_access_token(credentials.credentials)
     except jwt.PyJWTError as exc:
-        raise AuthError(f"Invalid or expired token: {exc}") from exc
+        raise AuthError("Invalid or expired token.") from exc
 
     user_id = payload.get("sub")
     if not user_id:
         raise AuthError("Token missing subject.")
 
-    roles: list[str] = payload.get("roles", [])
+    user = await uow.users.get_by_id(user_id)
+    if user is None:
+        raise AuthError("Invalid or expired token.")
+    if user.status != UserStatus.ACTIVE:
+        raise AuthError("Account is not active.")
 
-    # Resolve permissions – check cache first
-    cached = await get_cached_permissions(user_id)
+    roles = [role.name for role in user.roles]
+
+    cached = await get_cached_permissions(user.id)
     if cached is not None:
         perms = frozenset(cached)
     else:
@@ -109,11 +116,11 @@ async def get_current_user(
         for role_name in roles:
             perm_set |= ROLE_PERMISSIONS.get(role_name, frozenset())
         perms = frozenset(perm_set)
-        await cache_user_permissions(user_id, perm_set)
+        await cache_user_permissions(user.id, perm_set)
 
     return CurrentUser(
-        id=user_id,
-        email=payload.get("email", ""),
+        id=user.id,
+        email=user.email,
         roles=roles,
         permissions=perms,
     )
@@ -143,5 +150,5 @@ async def require_internal_token(
     """Validate the internal API token for protected internal routes."""
     if not settings.INTERNAL_API_TOKEN:
         raise AuthError("Internal API token not configured.")
-    if x_internal_token != settings.INTERNAL_API_TOKEN:
+    if not secrets_equal(x_internal_token, settings.INTERNAL_API_TOKEN):
         raise AuthError("Invalid internal API token.")

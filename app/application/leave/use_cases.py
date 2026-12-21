@@ -6,14 +6,21 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from app.application.common.access import (
+    can_access_employee,
+    get_actor_employee,
+    has_org_wide_hr_access,
+)
 from app.application.common.audit import record_audit
 from app.core.dependencies import CurrentUser, RequestContext
 from app.core.exceptions import (
     AppError,
     ConflictError,
+    ForbiddenError,
     NotFoundError,
     ValidationAppError,
 )
+from app.core.permissions import P
 from app.domain.leave.enums import LeaveRequestStatus
 from app.infrastructure.database.models.jobs import BackgroundJob
 from app.infrastructure.database.models.leave import LeaveRequest
@@ -193,6 +200,14 @@ async def approve_leave(
     if request is None:
         raise NotFoundError("Leave request not found.")
 
+    employee = await uow.employees.get_by_id(request.employee_id)
+    if employee is None:
+        raise NotFoundError("Leave request not found.")
+    if employee.user_id == user.id:
+        raise ForbiddenError("You cannot approve your own leave request.")
+    if not has_org_wide_hr_access(user) and not await can_access_employee(user, employee, uow):
+        raise ForbiddenError("You cannot approve this leave request.")
+
     from_status = LeaveRequestStatus(request.status)
     to_status = LeaveRequestStatus.APPROVED
 
@@ -267,6 +282,14 @@ async def reject_leave(
     if request is None:
         raise NotFoundError("Leave request not found.")
 
+    employee = await uow.employees.get_by_id(request.employee_id)
+    if employee is None:
+        raise NotFoundError("Leave request not found.")
+    if employee.user_id == user.id:
+        raise ForbiddenError("You cannot reject your own leave request.")
+    if not has_org_wide_hr_access(user) and not await can_access_employee(user, employee, uow):
+        raise ForbiddenError("You cannot reject this leave request.")
+
     from_status = LeaveRequestStatus(request.status)
     to_status = LeaveRequestStatus.REJECTED
 
@@ -317,6 +340,12 @@ async def cancel_leave(
     request = await uow.leave_requests.get_for_update(request_id)
     if request is None:
         raise NotFoundError("Leave request not found.")
+
+    actor_employee = await get_actor_employee(user, uow)
+    is_owner = actor_employee is not None and request.employee_id == actor_employee.id
+    can_cancel_others = has_org_wide_hr_access(user) and P.LEAVE_CANCEL in user.permissions
+    if not is_owner and not can_cancel_others:
+        raise ForbiddenError("You can only cancel your own leave requests.")
 
     from_status = LeaveRequestStatus(request.status)
     to_status = LeaveRequestStatus.CANCELLED

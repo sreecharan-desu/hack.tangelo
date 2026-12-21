@@ -35,7 +35,7 @@ async def _check_manager_cycle(
 ) -> None:
     """Walk the manager chain from new_manager_id upward; error if we hit employee_id."""
     visited: set[str] = set()
-    current = new_manager_id
+    current: str | None = new_manager_id
     while current:
         if current == employee_id:
             raise ValidationAppError("Setting this manager would create a cycle.")
@@ -105,6 +105,9 @@ async def update_employee(
         )
         await uow.commit()
         # Re-fetch to avoid MissingGreenlet on lazy attrs after commit
-        employee = await uow.employees.get_by_id(employee_id)  # type: ignore[assignment]
+        refreshed = await uow.employees.get_by_id(employee_id)
+        if refreshed is None:
+            raise NotFoundError("Employee not found.")
+        employee = refreshed
 
     return employee
