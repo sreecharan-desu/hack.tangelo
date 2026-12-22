@@ -32,7 +32,8 @@ def _verify_cron_secret(
         raise AuthError("Invalid cron secret.")
 
 
-@router.post("/jobs/drain")
+# Vercel Cron calls the path with GET; POST stays for manual or external triggers.
+@router.api_route("/jobs/drain", methods=["GET", "POST"])
 async def drain_jobs_endpoint(
     request: Request,
     authorization: str | None = Header(None),
