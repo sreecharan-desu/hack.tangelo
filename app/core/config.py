@@ -58,6 +58,21 @@ class Settings(BaseSettings):
             return json.loads(v) if v.startswith("[") else [s.strip() for s in v.split(",")]
         return v
 
+    # Direct peer addresses allowed to supply X-Forwarded-For. Empty means
+    # the API is not behind a trusted proxy and client IP is the TCP peer.
+    TRUSTED_PROXIES: list[str] = []
+
+    @field_validator("TRUSTED_PROXIES", mode="before")
+    @classmethod
+    def _parse_trusted_proxies(cls, v: str | list[str] | None) -> list[str]:
+        if v is None or v == "":
+            return []
+        if isinstance(v, str):
+            import json
+
+            return json.loads(v) if v.startswith("[") else [s.strip() for s in v.split(",") if s.strip()]
+        return v
+
     # ── Object Storage (S3-compatible) ───────────────────────────────
     STORAGE_BUCKET: str = ""
     STORAGE_REGION: str = "us-east-1"

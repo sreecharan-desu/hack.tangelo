@@ -60,3 +60,9 @@ class RateLimitError(AppError):
     code = "RATE_LIMIT"
     message = "Too many requests. Please try again later."
     status_code = 429
+
+
+class ServiceUnavailableError(AppError):
+    code = "SERVICE_UNAVAILABLE"
+    message = "Service temporarily unavailable."
+    status_code = 503

@@ -15,6 +15,7 @@ from app.core.exceptions import AppError
 from app.core.logging import setup_logging
 from app.core.middleware import RequestIDMiddleware, TimingMiddleware
 from app.core.responses import ORJSONResponse, error_response
+from app.core.uvicorn_proxy import disable_uvicorn_client_rewrite
 from app.infrastructure.cache.redis import close_redis
 from app.presentation.api.internal.admin import router as admin_router
 from app.presentation.api.internal.health import router as health_router
@@ -41,6 +42,10 @@ from app.presentation.api.v1.recruitment import (
 )
 from app.presentation.api.v1.reports import router as reports_router
 from app.presentation.api.v1.users import router as users_router
+
+# Uvicorn imports this module, then wraps the app with ProxyHeadersMiddleware.
+# Disable that rewrite here so request.client remains the real TCP peer.
+disable_uvicorn_client_rewrite()
 
 logger = structlog.stdlib.get_logger("unhandled")
 

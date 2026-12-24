@@ -175,8 +175,10 @@ async def test_redis_unavailable_degrades_to_noop(monkeypatch):
     assert await rc.get_redis() is None
     await rc.cache_user_permissions("u", {"a"})
     assert await rc.get_cached_permissions("u") is None
-    assert await rc.check_login_lockout("e", "ip") is False
-    await rc.record_failed_login("e", "ip")
+    with pytest.raises(rc.LockoutStoreUnavailableError):
+        await rc.check_login_lockout("e", "ip")
+    with pytest.raises(rc.LockoutStoreUnavailableError):
+        await rc.record_failed_login("e", "ip")
     await rc.store_otp("e", "h")
     assert await rc.get_stored_otp("e") is None
 
