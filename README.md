@@ -25,7 +25,7 @@ HTTP clients
 | Auth | Argon2 passwords, HS256 access tokens, rotating refresh tokens |
 | Authorization | Role permissions plus resource checks (self, manager, HR) |
 | Persistence | Async SQLAlchemy 2, Alembic, Postgres |
-| Cache / lockout | Redis, with no-op fallback if Redis is down |
+| Cache / lockout | Redis; permission/OTP cache may degrade, login lockout fails closed if Redis is down |
 | Files | Presigned S3/MinIO upload and download |
 | Jobs | Postgres outbox drained by `/internal/jobs/drain` or the ARQ worker |
 | Deploy | Docker, or Vercel Python function (`api/index.py`) |
@@ -81,7 +81,7 @@ export DATABASE_URL=postgresql+asyncpg://tangelo:tangelo@localhost:5432/tangelo
 export DATABASE_URL_UNPOOLED="$DATABASE_URL"
 alembic upgrade head
 python scripts/seed.py
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --no-proxy-headers
 ```
 
 The API listens on http://localhost:8000. Interactive docs: http://localhost:8000/docs.
@@ -109,6 +109,7 @@ Copy `.env.example`. The defaults are for a local machine. Important settings:
 | `REDIS_URL` | Local Redis for cache, login lockout, and OTP attempt limits |
 | `JWT_SECRET_KEY` | HS256 secret, at least 32 bytes; generate your own for local use |
 | `CORS_ORIGINS` | Allowed browser origins |
+| `TRUSTED_PROXIES` | TCP peers allowed to supply `X-Forwarded-For`. Empty means lockout uses the direct peer |
 | `STORAGE_*` | Bucket and local MinIO credentials for presigned URLs |
 | `SMTP_*` | Optional outbound mail for password reset; leave blank locally if unused |
 | `INTERNAL_API_TOKEN` | Local header for `/internal/ready` and cache clear |
@@ -125,16 +126,14 @@ mypy app
 pytest -q --cov=app --cov-report=term-missing
 ```
 
-API tests use in-memory SQLite. CI also starts Postgres and Redis, runs migrations, then the same pytest suite.
+API tests use in-memory SQLite. CI also starts Postgres and Redis, runs migrations, then the same pytest suite with `POSTGRES_TEST_URL` set.
 
-Live Redis tests, including login lockout, need Redis on localhost. The live uvicorn lockout regression needs local Postgres. Set `POSTGRES_TEST_URL` to a local database; the test fails if that variable is missing or unreachable:
+Live Redis tests, including login lockout, need Redis on localhost. The live uvicorn lockout regression needs local Postgres and Redis. Set `POSTGRES_TEST_URL` to a local database; the test fails if that variable is missing or unreachable:
 
 ```bash
 POSTGRES_TEST_URL=postgresql+asyncpg://USER:PASSWORD@localhost:5432/DBNAME \
   pytest -q tests/integration/test_uvicorn_lockout.py tests/unit/test_client_ip.py
 ```
-
-That regression is part of the auth hardening work. On a checkout that does not yet include those files, run the default pytest suite above.
 
 Local load-test notes: [benchmarks/README.md](benchmarks/README.md). Use a local Postgres URL there as well.
 

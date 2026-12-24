@@ -62,13 +62,40 @@ class RequestContext:
     request_id: str
 
 
+def _forwarded_hops(request: Request) -> list[str]:
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    return [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+
+
+def resolve_client_ip(request: Request, trusted_proxies: list[str] | None = None) -> str:
+    """Return the client IP used for lockout and audit.
+
+    X-Forwarded-For is ignored unless the direct TCP peer is a configured
+    trusted proxy. When the peer is trusted, the rightmost untrusted hop is
+    used so a client cannot prepend a spoofed address.
+
+    When TRUSTED_PROXIES is empty, the lockout key is always the TCP peer.
+    Adding or removing X-Forwarded-For must not select a different bucket.
+    """
+    peer = request.client.host if request.client else "unknown"
+    trusted = set(trusted_proxies if trusted_proxies is not None else get_settings().TRUSTED_PROXIES)
+    hops = _forwarded_hops(request)
+
+    if not trusted or peer not in trusted:
+        return peer
+
+    if not hops:
+        return peer
+    for hop in reversed(hops):
+        if hop not in trusted:
+            return hop
+    return hops[0]
+
+
 async def get_request_context(request: Request) -> RequestContext:
     """Extract IP, User-Agent and X-Request-ID from the incoming request."""
-    ip = request.headers.get("X-Forwarded-For", request.client.host if request.client else "unknown")
-    if "," in ip:
-        ip = ip.split(",")[0].strip()
     return RequestContext(
-        ip=ip,
+        ip=resolve_client_ip(request),
         user_agent=request.headers.get("User-Agent", ""),
         request_id=request.headers.get("X-Request-ID", uuid.uuid4().hex),
     )

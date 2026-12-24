@@ -14,6 +14,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - README and CI badge now point at `sreecharan-desu/tangelo`.
 - `.env.example` defaults to a local Postgres URL instead of a hosted database host.
 
+### Fixed
+- Refresh-token rotation, password-reset consume, login lockout peer handling, leave-balance reservation, and document upload confirmation are atomic. See the auth hardening merge on `main`.
+
 ## [0.1.0] - 2026-12-22
 
 First public tree of the HR API.

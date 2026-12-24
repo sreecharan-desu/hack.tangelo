@@ -1,7 +1,8 @@
-"""Async Redis client with graceful degradation.
+"""Async Redis client with graceful degradation for cache operations.
 
-When Redis is unavailable (e.g. in tests without a Redis server),
-every operation silently returns ``None`` / does nothing.
+Permission and OTP cache helpers degrade to a no-op when Redis is unavailable.
+Login lockout fails closed: callers must treat a missing Redis connection as
+a denied login rather than skipping the lockout check.
 """
 
 from __future__ import annotations
@@ -83,32 +84,50 @@ _MAX_LOGIN_ATTEMPTS = 5
 _LOCKOUT_WINDOW = 900  # 15 minutes
 
 
-async def check_login_lockout(email: str, ip: str) -> bool:
-    """Return True if the email+ip combo is locked out."""
+class LockoutStoreUnavailableError(Exception):
+    """Raised when login lockout cannot consult Redis."""
+
+
+async def _lockout_redis() -> Redis:
     r = await get_redis()
     if r is None:
-        return False
+        raise LockoutStoreUnavailableError("Redis is unavailable for login lockout.")
+    return r
+
+
+async def check_login_lockout(email: str, ip: str) -> bool:
+    """Return True if the email+ip combo is locked out.
+
+    Raises ``LockoutStoreUnavailableError`` when Redis cannot be reached so login
+    can fail closed instead of skipping the lockout check.
+    """
+    r = await _lockout_redis()
     key = f"login_lockout:{email}:{ip}"
-    attempts = await r.get(key)
+    try:
+        attempts = await r.get(key)
+    except Exception as exc:
+        raise LockoutStoreUnavailableError("Redis is unavailable for login lockout.") from exc
     return attempts is not None and int(attempts) >= _MAX_LOGIN_ATTEMPTS
 
 
 async def record_failed_login(email: str, ip: str) -> None:
-    r = await get_redis()
-    if r is None:
-        return
+    r = await _lockout_redis()
     key = f"login_lockout:{email}:{ip}"
-    pipe = r.pipeline()
-    pipe.incr(key)
-    pipe.expire(key, _LOCKOUT_WINDOW)
-    await pipe.execute()
+    try:
+        pipe = r.pipeline()
+        pipe.incr(key)
+        pipe.expire(key, _LOCKOUT_WINDOW)
+        await pipe.execute()
+    except Exception as exc:
+        raise LockoutStoreUnavailableError("Redis is unavailable for login lockout.") from exc
 
 
 async def clear_login_lockout(email: str, ip: str) -> None:
-    r = await get_redis()
-    if r is None:
-        return
-    await r.delete(f"login_lockout:{email}:{ip}")
+    r = await _lockout_redis()
+    try:
+        await r.delete(f"login_lockout:{email}:{ip}")
+    except Exception as exc:
+        raise LockoutStoreUnavailableError("Redis is unavailable for login lockout.") from exc
 
 
 # ── OTP store (optional Redis-backed, fallback to DB) ────────────────

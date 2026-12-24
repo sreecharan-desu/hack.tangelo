@@ -30,7 +30,7 @@ export DATABASE_URL=postgresql+asyncpg://tangelo:tangelo@localhost:5432/tangelo
 export DATABASE_URL_UNPOOLED="$DATABASE_URL"
 alembic upgrade head
 python scripts/seed.py
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --no-proxy-headers
 ```
 
 The API listens on http://localhost:8000. Interactive docs: http://localhost:8000/docs.
@@ -56,14 +56,14 @@ pytest -q --cov=app --cov-report=term-missing
 
 API tests use in-memory SQLite by default. Live Redis tests, including login lockout after five failures, need Redis on `REDIS_URL` (default `redis://localhost:6379/0`).
 
-The live uvicorn lockout regression needs local Postgres and Redis. Set `POSTGRES_TEST_URL` to a local database. The test fails if that variable is missing or unreachable:
+The live uvicorn lockout regression needs local Postgres and Redis. Set `POSTGRES_TEST_URL` to a local database before the full suite as well; those tests fail if that variable is missing or unreachable:
 
 ```bash
 POSTGRES_TEST_URL=postgresql+asyncpg://USER:PASSWORD@localhost:5432/DBNAME \
   pytest -q tests/integration/test_uvicorn_lockout.py tests/unit/test_client_ip.py
 ```
 
-Those two files land with the auth hardening work. Until that lands on `main`, run the default `pytest` suite above. Accounts in tests must stay on `@example.com`.
+Accounts in tests must stay on `@example.com`. Use a spare local database for `POSTGRES_TEST_URL`; that regression recreates the public schema.
 
 CI runs ruff, mypy, migrations against Postgres, pytest with coverage, and a Docker image build.
 

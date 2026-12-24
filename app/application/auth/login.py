@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from app.core.config import get_settings
-from app.core.exceptions import AuthError, RateLimitError
+from app.core.exceptions import AuthError, RateLimitError, ServiceUnavailableError
 from app.core.security import (
     create_access_token,
     generate_refresh_token,
@@ -16,6 +16,7 @@ from app.core.security import (
 )
 from app.domain.users.enums import UserStatus
 from app.infrastructure.cache.redis import (
+    LockoutStoreUnavailableError,
     check_login_lockout,
     clear_login_lockout,
     record_failed_login,
@@ -43,12 +44,18 @@ async def login(
     uow: SqlAlchemyUnitOfWork,
 ) -> LoginResult:
     """Authenticate user with email + password and return token pair."""
-    if await check_login_lockout(email, ip):
-        raise RateLimitError("Too many login attempts. Try again in 15 minutes.")
+    try:
+        if await check_login_lockout(email, ip):
+            raise RateLimitError("Too many login attempts. Try again in 15 minutes.")
+    except LockoutStoreUnavailableError as exc:
+        raise ServiceUnavailableError("Login lockout is unavailable.") from exc
 
     user = await uow.users.get_by_email(email)
     if user is None or not verify_password(password, user.password_hash):
-        await record_failed_login(email, ip)
+        try:
+            await record_failed_login(email, ip)
+        except LockoutStoreUnavailableError as exc:
+            raise ServiceUnavailableError("Login lockout is unavailable.") from exc
         raise AuthError("Invalid email or password.")
 
     if user.status == UserStatus.LOCKED:
@@ -57,7 +64,10 @@ async def login(
     if user.status != UserStatus.ACTIVE:
         raise AuthError("Account is not active.")
 
-    await clear_login_lockout(email, ip)
+    try:
+        await clear_login_lockout(email, ip)
+    except LockoutStoreUnavailableError as exc:
+        raise ServiceUnavailableError("Login lockout is unavailable.") from exc
 
     settings = get_settings()
     role_names = [r.name for r in user.roles]

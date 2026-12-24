@@ -141,7 +141,7 @@ Success `data` includes:
 The server also sets cookie:
 
 - Name: `hrmf_refresh`
-- HttpOnly; `SameSite=Lax` in development, `SameSite=None` and `Secure` in production
+- HttpOnly; `SameSite=Lax`; `Secure` in production
 - Path: `/api/v1/auth`
 
 ### Web portal

@@ -117,21 +117,23 @@ async def confirm_upload(
 
     try:
         obj_info = head_object(doc.storage_key)
-        actual_size = obj_info.get("ContentLength", 0)
-        if actual_size and abs(actual_size - doc.size_bytes) > 1024:
-            await logger.awarning(
-                "document_size_mismatch",
-                expected=doc.size_bytes,
-                actual=actual_size,
-            )
     except Exception as exc:
         raise ValidationAppError(
             "Object not found in storage. Upload may have failed."
         ) from exc
 
+    actual_size = obj_info.get("ContentLength")
+    if actual_size is None or int(actual_size) != int(doc.size_bytes):
+        await logger.awarning(
+            "document_size_mismatch",
+            expected=doc.size_bytes,
+            actual=actual_size,
+        )
+        raise ValidationAppError(
+            "Uploaded object size does not match the declared size."
+        )
+
     doc.status = DocumentStatus.AVAILABLE
-    if actual_size:
-        doc.size_bytes = actual_size
 
     await write_audit(
         uow,

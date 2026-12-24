@@ -23,11 +23,12 @@ async def reset_password(
         raise AuthError(_INVALID)
 
     expected = token_digest("reset", user.id, reset_token)
-    token = await uow.password_resets.get_by_token_hash(expected)
+    token = await uow.password_resets.get_by_token_hash_for_update(expected)
     if not is_usable(token, user_id=user.id, expected_digest=expected):
         raise AuthError(_INVALID)
     assert token is not None
-    await uow.password_resets.mark_used(token.id)
+    if not await uow.password_resets.mark_used(token.id):
+        raise AuthError(_INVALID)
 
     user.password_hash = hash_password(new_password)
 
