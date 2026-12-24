@@ -101,12 +101,33 @@ class SqlRefreshTokenRepository:
         )
         return result.scalars().first()
 
+    async def get_by_token_hash_for_update(self, token_hash: str) -> RefreshToken | None:
+        result = await self._session.execute(
+            select(RefreshToken)
+            .where(RefreshToken.token_hash == token_hash)
+            .with_for_update()
+        )
+        return result.scalars().first()
+
     async def revoke(self, token_id: str, replaced_by: str | None = None) -> None:
         await self._session.execute(
             update(RefreshToken)
             .where(RefreshToken.id == token_id)
             .values(revoked_at=datetime.now(UTC), replaced_by=replaced_by)
         )
+
+    async def consume(self, token_id: str, replaced_by: str) -> bool:
+        """Revoke *token_id* only if it is still unused. Returns True on success."""
+        result = await self._session.execute(
+            update(RefreshToken)
+            .where(
+                RefreshToken.id == token_id,
+                RefreshToken.revoked_at.is_(None),
+            )
+            .values(revoked_at=datetime.now(UTC), replaced_by=replaced_by)
+            .returning(RefreshToken.id)
+        )
+        return result.scalar_one_or_none() is not None
 
     async def revoke_family(self, family_id: str) -> None:
         await self._session.execute(
@@ -146,12 +167,28 @@ class SqlPasswordResetRepository:
         )
         return result.scalars().first()
 
-    async def mark_used(self, token_id: str) -> None:
-        await self._session.execute(
-            update(PasswordResetToken)
-            .where(PasswordResetToken.id == token_id)
-            .values(used_at=datetime.now(UTC))
+    async def get_by_token_hash_for_update(
+        self, token_hash: str
+    ) -> PasswordResetToken | None:
+        result = await self._session.execute(
+            select(PasswordResetToken)
+            .where(PasswordResetToken.token_hash == token_hash)
+            .with_for_update()
         )
+        return result.scalars().first()
+
+    async def mark_used(self, token_id: str) -> bool:
+        """Mark the token used only if it is still unused. Returns True on success."""
+        result = await self._session.execute(
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.id == token_id,
+                PasswordResetToken.used_at.is_(None),
+            )
+            .values(used_at=datetime.now(UTC))
+            .returning(PasswordResetToken.id)
+        )
+        return result.scalar_one_or_none() is not None
 
     async def invalidate_all_for_user(self, user_id: str) -> None:
         await self._session.execute(

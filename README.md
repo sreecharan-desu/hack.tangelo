@@ -24,7 +24,7 @@ HTTP clients
 | Auth | Argon2 passwords, HS256 access tokens, rotating refresh tokens |
 | Authorization | Role permissions plus resource checks (self, manager, HR) |
 | Persistence | Async SQLAlchemy 2, Alembic, Postgres |
-| Cache / lockout | Redis, with no-op fallback if Redis is down |
+| Cache / lockout | Redis; permission/OTP cache may degrade, login lockout fails closed if Redis is down |
 | Files | Presigned S3/MinIO upload and download |
 | Jobs | Postgres outbox drained by `/internal/jobs/drain` or the ARQ worker |
 | Deploy | Docker, or Vercel Python function (`api/index.py`) |
@@ -61,7 +61,7 @@ uv venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
 alembic upgrade head
 python scripts/seed.py
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --no-proxy-headers
 ```
 
 The API listens on http://localhost:8000. Interactive docs: http://localhost:8000/docs.
@@ -85,6 +85,7 @@ Copy `.env.example` and fill in real values. Important settings:
 | `REDIS_URL` | Cache, login lockout, OTP attempt limits |
 | `JWT_SECRET_KEY` | HS256 secret, at least 32 bytes |
 | `CORS_ORIGINS` | Allowed browser origins |
+| `TRUSTED_PROXIES` | TCP peers allowed to supply `X-Forwarded-For`. Empty means lockout uses the direct peer |
 | `STORAGE_*` | Bucket and credentials for presigned URLs |
 | `SMTP_*` | Outbound mail for password reset |
 | `INTERNAL_API_TOKEN` | Header for `/internal/ready` and cache clear |
@@ -102,6 +103,13 @@ mypy app
 ```
 
 API tests use in-memory SQLite. CI also starts Postgres and Redis, runs migrations, then the same pytest suite.
+
+The live uvicorn lockout regression needs local Postgres and Redis. Set `POSTGRES_TEST_URL` to a local database; the test fails if that variable is missing or unreachable:
+
+```bash
+POSTGRES_TEST_URL=postgresql+asyncpg://USER:PASSWORD@localhost:5432/DBNAME \
+  pytest -q tests/integration/test_uvicorn_lockout.py tests/unit/test_client_ip.py
+```
 
 Local load-test notes: [benchmarks/README.md](benchmarks/README.md).
 

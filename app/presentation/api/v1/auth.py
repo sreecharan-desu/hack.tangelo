@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 
 from app.application.auth.forgot_password import forgot_password
 from app.application.auth.login import login
@@ -21,7 +21,7 @@ from app.core.dependencies import (
     get_request_context,
     get_uow,
 )
-from app.core.exceptions import AuthError
+from app.core.exceptions import AuthError, ForbiddenError
 from app.core.responses import ORJSONResponse, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.auth import (
@@ -38,9 +38,12 @@ _COOKIE_NAME = "hrmf_refresh"
 _COOKIE_PATH = "/api/v1/auth"
 
 
-def _cookie_samesite() -> Literal["lax", "none"]:
-    settings = get_settings()
-    return "none" if settings.is_production else "lax"
+def _cookie_samesite() -> Literal["lax"]:
+    # SameSite=Lax is enough: CORS_ORIGINS is an explicit allowlist and the
+    # documented browser clients share a site with the API (ports do not
+    # create a cross-site cookie). Native clients send the refresh token in
+    # the JSON body. SameSite=None is not required by the current CORS setup.
+    return "lax"
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -65,6 +68,22 @@ def _delete_refresh_cookie(response: Response) -> None:
         samesite=_cookie_samesite(),
         path=_COOKIE_PATH,
     )
+
+
+def _allowed_cookie_origins(request: Request) -> set[str]:
+    settings = get_settings()
+    allowed = {origin.rstrip("/") for origin in settings.CORS_ORIGINS}
+    allowed.add(f"{request.url.scheme}://{request.url.netloc}")
+    return allowed
+
+
+def _require_cookie_origin(request: Request) -> None:
+    """Reject cookie-authenticated state changes from an untrusted Origin."""
+    origin = request.headers.get("origin")
+    if origin is None:
+        raise ForbiddenError("Missing Origin for cookie-authenticated request.")
+    if origin.rstrip("/") not in _allowed_cookie_origins(request):
+        raise ForbiddenError("Origin is not allowed for cookie-authenticated request.")
 
 
 @router.post("/login")
@@ -101,14 +120,18 @@ async def login_endpoint(
 
 @router.post("/refresh")
 async def refresh_endpoint(
+    request: Request,
     response: Response,
     body: LogoutRequest | None = None,
     hrmf_refresh: Annotated[str | None, Cookie()] = None,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)] = None,  # type: ignore[assignment]
 ) -> ORJSONResponse:
-    raw_token = (body.refresh_token if body and body.refresh_token else None) or hrmf_refresh
+    body_token = body.refresh_token if body and body.refresh_token else None
+    raw_token = body_token or hrmf_refresh
     if not raw_token:
         raise AuthError("No refresh token provided.")
+    if body_token is None:
+        _require_cookie_origin(request)
 
     result = await rotate_refresh_token(raw_token, uow)
     out = success_response(
@@ -126,14 +149,18 @@ async def refresh_endpoint(
 
 @router.post("/logout")
 async def logout_endpoint(
+    request: Request,
     response: Response,
     body: LogoutRequest | None = None,
     hrmf_refresh: Annotated[str | None, Cookie()] = None,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)] = None,  # type: ignore[assignment]
 ) -> ORJSONResponse:
-    raw_token = (body.refresh_token if body and body.refresh_token else None) or hrmf_refresh
+    body_token = body.refresh_token if body and body.refresh_token else None
+    raw_token = body_token or hrmf_refresh
     if not raw_token:
         raise AuthError("No refresh token provided.")
+    if body_token is None:
+        _require_cookie_origin(request)
 
     await logout(raw_token, uow)
     out = success_response(message="Logged out successfully.")

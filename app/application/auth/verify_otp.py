@@ -44,13 +44,15 @@ async def verify_otp(
         raise AuthError(_INVALID)
 
     expected = token_digest("otp", user.id, otp)
-    token = await uow.password_resets.get_by_token_hash(expected)
+    token = await uow.password_resets.get_by_token_hash_for_update(expected)
     if not is_usable(token, user_id=user.id, expected_digest=expected):
         await record_failed_otp(email)
         raise AuthError(_INVALID)
     await clear_failed_otp(email)
     assert token is not None
-    await uow.password_resets.mark_used(token.id)
+    if not await uow.password_resets.mark_used(token.id):
+        await record_failed_otp(email)
+        raise AuthError(_INVALID)
 
     reset_token = secrets.token_urlsafe(48)
     await uow.password_resets.create(

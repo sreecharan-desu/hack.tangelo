@@ -142,7 +142,11 @@ async def apply_leave(
         raise ConflictError("Overlapping leave request exists for this period.")
 
     year = start.year
-    balance = await uow.leave_balances.get(data.employee_id, data.leave_type_id, year)
+    # Lock the balance row so concurrent applications cannot both pass the
+    # remaining-days check against a balance that covers only one request.
+    balance = await uow.leave_balances.get_for_update(
+        data.employee_id, data.leave_type_id, year
+    )
     if balance is None:
         raise LeaveInsufficientBalanceError("No leave balance allocated for this type/year.")
 

@@ -31,7 +31,7 @@ async def rotate_refresh_token(
 ) -> RefreshResult:
     """Rotate refresh token; detect reuse and revoke the family."""
     token_hash = hash_refresh_token(raw_token)
-    existing = await uow.refresh_tokens.get_by_token_hash(token_hash)
+    existing = await uow.refresh_tokens.get_by_token_hash_for_update(token_hash)
 
     if existing is None:
         raise AuthError("Invalid refresh token.")
@@ -48,10 +48,15 @@ async def rotate_refresh_token(
     if expires_at < datetime.now(UTC):
         raise AuthError("Refresh token expired.")
 
-    # Revoke old token
+    # Consume the presented token atomically. A concurrent refresh that loses
+    # the revoked_at IS NULL race is treated as reuse.
     new_raw = generate_refresh_token()
     new_id = str(uuid.uuid4())
-    await uow.refresh_tokens.revoke(existing.id, replaced_by=new_id)
+    consumed = await uow.refresh_tokens.consume(existing.id, replaced_by=new_id)
+    if not consumed:
+        await uow.refresh_tokens.revoke_family(existing.family_id)
+        await uow.commit()
+        raise AuthError("Refresh token reuse detected. All sessions revoked.")
 
     settings = get_settings()
     new_row = RefreshToken(

@@ -6,7 +6,7 @@ export APP_ENV=staging   # staging = SQL echo off, docs on; seed.py refuses prod
 : "${DATABASE_URL:?set DATABASE_URL to a LOCAL postgres, e.g. postgresql+asyncpg://bench:bench@127.0.0.1:5432/hrms}"
 : "${DEV_ADMIN_EMAIL:?}"; : "${DEV_ADMIN_PASSWORD:?}"
 alembic upgrade head && APP_ENV=development python scripts/seed.py
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 4 & SP=$!
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 4 --no-proxy-headers & SP=$!
 trap 'kill $SP' EXIT
 until curl -sf http://127.0.0.1:8000/internal/health >/dev/null; do sleep 0.1; done
 OUT=benchmarks/results-$(date +%F); mkdir -p "$OUT"
