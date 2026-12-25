@@ -1,5 +1,7 @@
 # Tangelo
 
+This is a college project: an HR management API.
+
 [![ci](https://github.com/sreecharan-desu/tangelo/actions/workflows/ci.yml/badge.svg)](https://github.com/sreecharan-desu/tangelo/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
