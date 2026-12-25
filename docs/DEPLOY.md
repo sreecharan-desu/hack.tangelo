@@ -85,4 +85,4 @@ A missing `DATABASE_URL` or `JWT_SECRET_KEY` does not fail the Vercel build. Aft
 
 Production URL: [https://hrms-backend-silk.vercel.app](https://hrms-backend-silk.vercel.app). `/docs` is the API reference.
 
-Verified preview: [https://hrms-backend-fmtbyo1hi-sreecharan-desus-projects.vercel.app](https://hrms-backend-fmtbyo1hi-sreecharan-desus-projects.vercel.app). Branch alias: [https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app](https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app). Preview URLs require Vercel Authentication.
+Verified preview: [https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app](https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app). Checked deployment: [https://hrms-backend-j26kke57d-sreecharan-desus-projects.vercel.app](https://hrms-backend-j26kke57d-sreecharan-desus-projects.vercel.app). Preview URLs require Vercel Authentication.

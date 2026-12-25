@@ -10,7 +10,7 @@ Production deployment: [https://hrms-backend-silk.vercel.app](https://hrms-backe
 
 Until this change is deployed to production, `GET /` on that host returns `404` `{"detail":"Not Found"}`. After the production deploy, `/` is the status page.
 
-Verified preview for this branch: [https://hrms-backend-fmtbyo1hi-sreecharan-desus-projects.vercel.app](https://hrms-backend-fmtbyo1hi-sreecharan-desus-projects.vercel.app). The branch alias is [https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app](https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app). Both preview URLs require Vercel Authentication. On that preview, `/` returns the Tangelo status page and `/docs` returns the Swagger UI.
+Verified preview for this branch: [https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app](https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app). A checked deployment of this branch is [https://hrms-backend-j26kke57d-sreecharan-desus-projects.vercel.app](https://hrms-backend-j26kke57d-sreecharan-desus-projects.vercel.app). Both preview URLs require Vercel Authentication. On that preview, `/` returns the Tangelo status page and `/docs` returns the Swagger UI.
 
 ## Requirements
 
