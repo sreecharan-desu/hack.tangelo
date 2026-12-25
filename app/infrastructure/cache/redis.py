@@ -1,8 +1,9 @@
 """Async Redis client with graceful degradation for cache operations.
 
 Permission and OTP cache helpers degrade to a no-op when Redis is unavailable.
-Login lockout fails closed: callers must treat a missing Redis connection as
-a denied login rather than skipping the lockout check.
+Login lockout is skipped when REDIS_URL is empty. When REDIS_URL is set, login
+lockout fails closed: callers must treat a missing Redis connection as a denied
+login rather than skipping the lockout check.
 """
 
 from __future__ import annotations
@@ -19,13 +20,20 @@ logger = structlog.stdlib.get_logger(__name__)
 _client: Redis | None = None
 
 
+def redis_configured() -> bool:
+    """Return True when a Redis URL is present in settings."""
+    return get_settings().redis_configured
+
+
 async def get_redis() -> Redis | None:
-    """Return a shared async Redis client, or *None* if connection fails."""
+    """Return a shared async Redis client, or *None* if Redis is unset or unreachable."""
     global _client
     if _client is not None:
         return _client
     try:
         settings = get_settings()
+        if not settings.redis_configured:
+            return None
         _client = from_url(
             settings.REDIS_URL,
             decode_responses=True,
@@ -85,10 +93,12 @@ _LOCKOUT_WINDOW = 900  # 15 minutes
 
 
 class LockoutStoreUnavailableError(Exception):
-    """Raised when login lockout cannot consult Redis."""
+    """Raised when login lockout cannot consult a configured Redis instance."""
 
 
-async def _lockout_redis() -> Redis:
+async def _lockout_redis() -> Redis | None:
+    if not redis_configured():
+        return None
     r = await get_redis()
     if r is None:
         raise LockoutStoreUnavailableError("Redis is unavailable for login lockout.")
@@ -98,10 +108,13 @@ async def _lockout_redis() -> Redis:
 async def check_login_lockout(email: str, ip: str) -> bool:
     """Return True if the email+ip combo is locked out.
 
-    Raises ``LockoutStoreUnavailableError`` when Redis cannot be reached so login
-    can fail closed instead of skipping the lockout check.
+    When Redis is not configured, lockout is skipped. When Redis is configured
+    but unreachable, raise ``LockoutStoreUnavailableError`` so login can fail
+    closed instead of skipping the lockout check.
     """
     r = await _lockout_redis()
+    if r is None:
+        return False
     key = f"login_lockout:{email}:{ip}"
     try:
         attempts = await r.get(key)
@@ -112,6 +125,8 @@ async def check_login_lockout(email: str, ip: str) -> bool:
 
 async def record_failed_login(email: str, ip: str) -> None:
     r = await _lockout_redis()
+    if r is None:
+        return
     key = f"login_lockout:{email}:{ip}"
     try:
         pipe = r.pipeline()
@@ -124,6 +139,8 @@ async def record_failed_login(email: str, ip: str) -> None:
 
 async def clear_login_lockout(email: str, ip: str) -> None:
     r = await _lockout_redis()
+    if r is None:
+        return
     try:
         await r.delete(f"login_lockout:{email}:{ip}")
     except Exception as exc:

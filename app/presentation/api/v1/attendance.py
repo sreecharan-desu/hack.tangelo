@@ -44,7 +44,7 @@ from app.presentation.schemas.attendance import (
 router = APIRouter(prefix="/attendance", tags=["Attendance"])
 
 
-@router.post("/check-in")
+@router.post("/check-in", summary="Check in")
 async def check_in_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -56,7 +56,7 @@ async def check_in_endpoint(
     return created_response(data=asdict(result), message="Checked in successfully.")
 
 
-@router.post("/check-out")
+@router.post("/check-out", summary="Check out")
 async def check_out_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -68,7 +68,7 @@ async def check_out_endpoint(
     return success_response(data=asdict(result), message="Checked out successfully.")
 
 
-@router.get("")
+@router.get("", summary="List attendance records")
 async def list_attendance_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.ATTENDANCE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -108,7 +108,7 @@ async def list_attendance_endpoint(
     )
 
 
-@router.get("/{employee_id}")
+@router.get("/{employee_id}", summary="Employee attendance history")
 async def get_employee_attendance_endpoint(
     employee_id: str,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -142,7 +142,7 @@ async def get_employee_attendance_endpoint(
     )
 
 
-@router.post("/manual")
+@router.post("/manual", summary="Record attendance manually")
 async def manual_attendance_endpoint(
     body: ManualAttendanceRequest,
     user: Annotated[CurrentUser, Depends(require_permission(P.ATTENDANCE_UPDATE))],
@@ -161,7 +161,7 @@ async def manual_attendance_endpoint(
     return created_response(data=asdict(result), message="Manual attendance recorded.")
 
 
-@router.patch("/{attendance_id}")
+@router.patch("/{attendance_id}", summary="Update attendance record")
 async def update_attendance_endpoint(
     attendance_id: str,
     body: UpdateAttendanceRequest,

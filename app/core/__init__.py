@@ -1,1 +1,1 @@
-"""HRMF core package."""
+"""Tangelo core package."""

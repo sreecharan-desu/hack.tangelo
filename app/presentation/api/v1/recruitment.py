@@ -66,7 +66,7 @@ from app.presentation.schemas.recruitment import (
 jobs_router = APIRouter(prefix="/jobs", tags=["Recruitment"])
 
 
-@jobs_router.post("")
+@jobs_router.post("", summary="Create job")
 async def create_job_endpoint(
     body: CreateJobRequest,
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_CREATE))],
@@ -90,7 +90,7 @@ async def create_job_endpoint(
     return created_response(data=asdict(result), message="Job created.")
 
 
-@jobs_router.get("")
+@jobs_router.get("", summary="List jobs")
 async def list_jobs_endpoint(
     _user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -112,7 +112,7 @@ async def list_jobs_endpoint(
     )
 
 
-@jobs_router.get("/{job_id}")
+@jobs_router.get("/{job_id}", summary="Get job")
 async def get_job_endpoint(
     job_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_READ))],
@@ -122,7 +122,7 @@ async def get_job_endpoint(
     return success_response(data=asdict(result))
 
 
-@jobs_router.patch("/{job_id}")
+@jobs_router.patch("/{job_id}", summary="Update job")
 async def update_job_endpoint(
     job_id: str,
     body: UpdateJobRequest,
@@ -147,7 +147,7 @@ async def update_job_endpoint(
     return success_response(data=asdict(result), message="Job updated.")
 
 
-@jobs_router.delete("/{job_id}")
+@jobs_router.delete("/{job_id}", summary="Delete job")
 async def delete_job_endpoint(
     job_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_MANAGE))],
@@ -158,7 +158,7 @@ async def delete_job_endpoint(
     return no_content_response()
 
 
-@jobs_router.post("/{job_id}/publish")
+@jobs_router.post("/{job_id}/publish", summary="Publish job")
 async def publish_job_endpoint(
     job_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_MANAGE))],
@@ -169,7 +169,7 @@ async def publish_job_endpoint(
     return success_response(data=asdict(result), message="Job published.")
 
 
-@jobs_router.post("/{job_id}/close")
+@jobs_router.post("/{job_id}/close", summary="Close job")
 async def close_job_endpoint(
     job_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_MANAGE))],
@@ -187,7 +187,7 @@ async def close_job_endpoint(
 applications_router = APIRouter(prefix="/applications", tags=["Recruitment"])
 
 
-@applications_router.post("")
+@applications_router.post("", summary="Create application")
 async def create_application_endpoint(
     body: CreateApplicationRequest,
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_CREATE))],
@@ -206,7 +206,7 @@ async def create_application_endpoint(
     return created_response(data=asdict(result), message="Application created.")
 
 
-@applications_router.get("")
+@applications_router.get("", summary="List applications")
 async def list_applications_endpoint(
     _user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -226,7 +226,7 @@ async def list_applications_endpoint(
     )
 
 
-@applications_router.get("/{application_id}")
+@applications_router.get("/{application_id}", summary="Get application")
 async def get_application_endpoint(
     application_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_READ))],
@@ -236,7 +236,7 @@ async def get_application_endpoint(
     return success_response(data=asdict(result))
 
 
-@applications_router.patch("/{application_id}")
+@applications_router.patch("/{application_id}", summary="Update application")
 async def update_application_endpoint(
     application_id: str,
     body: UpdateApplicationRequest,
@@ -253,7 +253,7 @@ async def update_application_endpoint(
     return success_response(data=asdict(result), message="Application updated.")
 
 
-@applications_router.post("/{application_id}/move-stage")
+@applications_router.post("/{application_id}/move-stage", summary="Move application stage")
 async def move_stage_endpoint(
     application_id: str,
     body: MoveStageRequest,
@@ -269,7 +269,7 @@ async def move_stage_endpoint(
 # ── Interviews (nested under applications) ───────────────────────────
 
 
-@applications_router.post("/{application_id}/interviews")
+@applications_router.post("/{application_id}/interviews", summary="Schedule interview")
 async def create_interview_endpoint(
     application_id: str,
     body: CreateInterviewRequest,
@@ -288,7 +288,7 @@ async def create_interview_endpoint(
     return created_response(data=asdict(result), message="Interview scheduled.")
 
 
-@applications_router.get("/{application_id}/interviews")
+@applications_router.get("/{application_id}/interviews", summary="List interviews")
 async def list_interviews_endpoint(
     application_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.RECRUITMENT_READ))],
@@ -314,7 +314,7 @@ async def list_interviews_endpoint(
 interviews_router = APIRouter(prefix="/interviews", tags=["Recruitment"])
 
 
-@interviews_router.post("/{interview_id}/feedback")
+@interviews_router.post("/{interview_id}/feedback", summary="Submit interview feedback")
 async def create_feedback_endpoint(
     interview_id: str,
     body: CreateFeedbackRequest,
@@ -333,7 +333,7 @@ async def create_feedback_endpoint(
     return created_response(data=asdict(result), message="Feedback submitted.")
 
 
-@interviews_router.patch("/{interview_id}")
+@interviews_router.patch("/{interview_id}", summary="Update interview")
 async def update_interview_endpoint(
     interview_id: str,
     body: UpdateInterviewRequest,

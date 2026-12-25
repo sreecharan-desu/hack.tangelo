@@ -10,11 +10,11 @@ Do not open a public issue for security problems. See [SECURITY.md](SECURITY.md)
 
 ## Development setup
 
-Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), Postgres 15+, and Redis 7+. Document upload also needs MinIO or another S3-compatible store. Use a local database. Do not point a contributor checkout at a hosted production database, and do not paste production secrets into `.env`.
+Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), and Postgres 15+. Redis 7 is optional. Document upload also needs MinIO or another S3-compatible store. Use a local database. Do not point a contributor checkout at a hosted production database, and do not paste production secrets into `.env`.
 
 ```bash
-git clone https://github.com/sreecharan-desu/tangelo.git
-cd tangelo
+git clone https://github.com/sreecharan-desu/hack.tangelo.git
+cd hack.tangelo
 cp .env.example .env
 # .env.example already targets local Postgres and Redis.
 # Set JWT_SECRET_KEY to a random string of at least 32 bytes.

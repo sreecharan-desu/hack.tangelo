@@ -11,7 +11,7 @@ RUN uv pip install --system --no-cache .
 # ── Runtime stage ─────────────────────────────────────────────────────
 FROM python:3.12-slim
 
-LABEL maintainer="HRMF Team"
+LABEL maintainer="Tangelo"
 
 RUN addgroup --system app && adduser --system --ingroup app app
 

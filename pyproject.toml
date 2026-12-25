@@ -1,7 +1,7 @@
 [project]
 name = "hrmf-backend"
 version = "0.1.0"
-description = "Human Resource Management Framework – backend API"
+description = "Tangelo HR API"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

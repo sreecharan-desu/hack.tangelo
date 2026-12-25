@@ -1,4 +1,4 @@
-# HRMF — Frontend Developer Contract
+# Tangelo frontend contract
 
 This document is the API contract for the HR web portal and the Expo React Native staff app.
 
@@ -20,7 +20,7 @@ Web / Expo
 | Public business API | `/api/v1/*` |
 | Health / cron / admin ops | `/internal/*` — **never call from clients** |
 | Database (source of truth) | Neon Lakebase Postgres |
-| Cache / lockout / OTP temp | Redis |
+| Cache / lockout / OTP temp | Redis, optional. Without Redis, cache helpers use Postgres and login lockout is skipped. |
 | Files | S3 / R2 / MinIO via **presigned URLs** (not through the API body) |
 | Background email/SMS | Postgres outbox drained by Vercel Cron |
 
@@ -35,6 +35,8 @@ Runtime: one Vercel Fluid Python function (FastAPI ASGI). Local: `uvicorn` + Doc
 | Local development | `http://localhost:8000` |
 | Production | `https://hrms-backend-silk.vercel.app` |
 
+The production root URL (`/`) serves a status page. JSON clients may send `Accept: application/json`.
+
 Client env vars:
 
 - Web: `NEXT_PUBLIC_API_URL`
@@ -44,8 +46,8 @@ All business paths are under `/api/v1/`.
 
 OpenAPI / Swagger:
 
-- Development: `/docs`, `/redoc`, `/openapi.json` enabled
-- Production: all disabled (404). Use this document + local OpenAPI for types.
+- Development: `/docs`, `/redoc`, and `/openapi.json` are enabled
+- Production: disabled unless `DOCS_ENABLED=true`. The current public deployment keeps docs enabled.
 
 ---
 
@@ -372,4 +374,4 @@ In development:
 npx openapi-typescript http://localhost:8000/openapi.json -o src/api/schema.d.ts
 ```
 
-Do not scrape production `/openapi.json` — it is disabled.
+Prefer the local OpenAPI document when production docs are turned off.

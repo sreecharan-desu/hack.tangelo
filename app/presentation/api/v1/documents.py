@@ -126,7 +126,7 @@ async def list_documents_endpoint(
     )
 
 
-@router.get("/{document_id}", summary="Get document metadata + download URL")
+@router.get("/{document_id}", summary="Get document metadata and download URL")
 async def get_document_endpoint(
     document_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.DOCUMENT_READ))],

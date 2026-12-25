@@ -1,1 +1,1 @@
-"""HRMF – Human Resource Management Framework backend."""
+"""Tangelo HR API."""
