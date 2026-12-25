@@ -41,10 +41,14 @@ async def list_audit_logs_endpoint(
 
     total = (await uow.session.execute(count_base)).scalar_one()
     rows = (
-        await uow.session.execute(
-            base.order_by(AuditLog.created_at.desc()).offset(offset).limit(limit)
+        (
+            await uow.session.execute(
+                base.order_by(AuditLog.created_at.desc()).offset(offset).limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     items = [
         {

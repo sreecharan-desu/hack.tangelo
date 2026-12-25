@@ -65,11 +65,14 @@ class TestIllegalTransitions:
 class TestTerminalStatesHaveNoOutgoing:
     """Terminal states must reject every outgoing transition."""
 
-    @pytest.mark.parametrize("terminal", [
-        LeaveRequestStatus.REJECTED,
-        LeaveRequestStatus.CANCELLED,
-        LeaveRequestStatus.COMPLETED,
-    ])
+    @pytest.mark.parametrize(
+        "terminal",
+        [
+            LeaveRequestStatus.REJECTED,
+            LeaveRequestStatus.CANCELLED,
+            LeaveRequestStatus.COMPLETED,
+        ],
+    )
     def test_no_exit(self, terminal: LeaveRequestStatus) -> None:
         for target in _ALL_STATUSES:
             assert LeaveRequestStatus.can_transition(terminal, target) is False
@@ -92,6 +95,5 @@ class TestExhaustive:
                 expected = (from_s, to_s) in self.LEGAL
                 actual = LeaveRequestStatus.can_transition(from_s, to_s)
                 assert actual is expected, (
-                    f"can_transition({from_s}, {to_s}) "
-                    f"returned {actual}, expected {expected}"
+                    f"can_transition({from_s}, {to_s}) returned {actual}, expected {expected}"
                 )

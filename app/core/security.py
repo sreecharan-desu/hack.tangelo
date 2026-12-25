@@ -21,6 +21,7 @@ _RESERVED_ACCESS_CLAIMS = frozenset({"sub", "iat", "exp", "type", "nbf", "jti"})
 
 # ── Password hashing ─────────────────────────────────────────────────
 
+
 def hash_password(plain: str) -> str:
     """Return an Argon2id hash of *plain*."""
     return _ph.hash(plain)
@@ -44,6 +45,7 @@ def secrets_equal(provided: str | None, expected: str) -> bool:
 
 
 # ── JWT access tokens ────────────────────────────────────────────────
+
 
 def create_access_token(
     subject: str,
@@ -81,6 +83,7 @@ def decode_access_token(token: str) -> dict[str, Any]:
 
 
 # ── Opaque refresh tokens ────────────────────────────────────────────
+
 
 def generate_refresh_token() -> str:
     """Generate a cryptographically random opaque refresh token."""

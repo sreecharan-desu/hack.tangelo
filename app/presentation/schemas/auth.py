@@ -6,6 +6,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 # ── Requests ─────────────────────────────────────────────────────────
 
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
@@ -13,6 +14,7 @@ class LoginRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     """Body is optional; token may come from cookie."""
+
     refresh_token: str | None = None
 
 
@@ -36,6 +38,7 @@ class ResetPasswordRequest(BaseModel):
 
 
 # ── Responses ────────────────────────────────────────────────────────
+
 
 class TokenResponse(BaseModel):
     access_token: str

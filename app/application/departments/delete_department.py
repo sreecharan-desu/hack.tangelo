@@ -23,8 +23,7 @@ async def soft_delete_department(
 
     if await uow.departments.has_active_employees(department_id):
         raise ConflictError(
-            "Cannot delete department with active employees. "
-            "Reassign or remove employees first."
+            "Cannot delete department with active employees. Reassign or remove employees first."
         )
 
     department.deleted_at = datetime.now(UTC)

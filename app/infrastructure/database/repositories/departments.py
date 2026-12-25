@@ -80,10 +80,12 @@ class SqlDepartmentRepository:
 
     async def get_children(self, parent_id: str) -> Sequence[Department]:
         result = await self._session.execute(
-            select(Department).where(
+            select(Department)
+            .where(
                 Department.parent_id == parent_id,
                 self._active_filter(),
-            ).order_by(Department.name)
+            )
+            .order_by(Department.name)
         )
         return result.scalars().all()
 

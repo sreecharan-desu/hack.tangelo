@@ -157,9 +157,7 @@ async def test_concurrent_refresh_issues_one_token(client, pg_session_factory, s
     async with pg_session_factory() as session:
         original = (
             await session.execute(
-                select(RefreshToken).where(
-                    RefreshToken.token_hash == hash_refresh_token(raw)
-                )
+                select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw))
             )
         ).scalar_one()
         assert original.revoked_at is not None
@@ -217,9 +215,7 @@ async def test_concurrent_password_reset_is_single_use(client, pg_session_factor
 
 
 @pytest.mark.asyncio
-async def test_concurrent_leave_applications_respect_balance(
-    client, pg_session_factory, seeded
-):
+async def test_concurrent_leave_applications_respect_balance(client, pg_session_factory, seeded):
     data = await _login(client)
     headers = {"Authorization": f"Bearer {data['access_token']}"}
     year = seeded["year"]
@@ -254,9 +250,7 @@ async def test_concurrent_leave_applications_respect_balance(
         ).scalar_one()
         balance = (
             await session.execute(
-                select(LeaveBalance).where(
-                    LeaveBalance.employee_id == seeded["employee_id"]
-                )
+                select(LeaveBalance).where(LeaveBalance.employee_id == seeded["employee_id"])
             )
         ).scalar_one()
         assert pending == 1

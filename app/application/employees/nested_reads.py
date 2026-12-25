@@ -81,9 +81,7 @@ async def get_employee_leave(
 ) -> PaginatedNested:
     await _ensure_employee(uow.session, employee_id)
 
-    count_q = select(func.count(LeaveRequest.id)).where(
-        LeaveRequest.employee_id == employee_id
-    )
+    count_q = select(func.count(LeaveRequest.id)).where(LeaveRequest.employee_id == employee_id)
     total = (await uow.session.execute(count_q)).scalar_one()
 
     rows_q = (

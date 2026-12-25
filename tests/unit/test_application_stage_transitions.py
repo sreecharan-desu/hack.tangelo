@@ -118,10 +118,13 @@ class TestIllegalTransitions:
 class TestTerminalStagesHaveNoOutgoing:
     """Terminal stages must reject every outgoing transition."""
 
-    @pytest.mark.parametrize("terminal", [
-        ApplicationStage.REJECTED,
-        ApplicationStage.HIRED,
-    ])
+    @pytest.mark.parametrize(
+        "terminal",
+        [
+            ApplicationStage.REJECTED,
+            ApplicationStage.HIRED,
+        ],
+    )
     def test_no_exit(self, terminal: ApplicationStage) -> None:
         for target in _ALL_STAGES:
             assert ApplicationStage.can_transition(terminal, target) is False, (
@@ -132,9 +135,7 @@ class TestTerminalStagesHaveNoOutgoing:
 class TestNonTerminalCanReject:
     """Every non-terminal stage must be able to transition to REJECTED."""
 
-    @pytest.mark.parametrize("stage", [
-        s for s in _ALL_STAGES if s not in _TERMINAL_STAGES
-    ])
+    @pytest.mark.parametrize("stage", [s for s in _ALL_STAGES if s not in _TERMINAL_STAGES])
     def test_can_reject(self, stage: ApplicationStage) -> None:
         assert ApplicationStage.can_transition(stage, ApplicationStage.REJECTED) is True
 
@@ -166,8 +167,7 @@ class TestExhaustive:
                 expected = (from_s, to_s) in _LEGAL
                 actual = ApplicationStage.can_transition(from_s, to_s)
                 assert actual is expected, (
-                    f"can_transition({from_s}, {to_s}) "
-                    f"returned {actual}, expected {expected}"
+                    f"can_transition({from_s}, {to_s}) returned {actual}, expected {expected}"
                 )
 
     def test_legal_count(self) -> None:

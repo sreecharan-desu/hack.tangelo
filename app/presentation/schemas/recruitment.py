@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 # ── Jobs ─────────────────────────────────────────────────────────────
 
+
 class CreateJobRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = Field(None, max_length=5000)
@@ -39,6 +40,7 @@ class UpdateJobRequest(BaseModel):
 
 # ── Applications ─────────────────────────────────────────────────────
 
+
 class CreateApplicationRequest(BaseModel):
     job_id: str
     candidate_name: str = Field(min_length=1, max_length=200)
@@ -60,6 +62,7 @@ class MoveStageRequest(BaseModel):
 
 
 # ── Interviews ───────────────────────────────────────────────────────
+
 
 class CreateInterviewRequest(BaseModel):
     interviewer_id: str | None = None

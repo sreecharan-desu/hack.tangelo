@@ -39,6 +39,7 @@ def _department_dict(dept: Department) -> dict:
 
 # ── POST /departments ───────────────────────────────────────────────
 
+
 @router.post("", summary="Create department")
 async def create_department_endpoint(
     body: CreateDepartmentRequest,
@@ -63,6 +64,7 @@ async def create_department_endpoint(
 
 # ── GET /departments ─────────────────────────────────────────────────
 
+
 @router.get("", summary="List departments")
 async def list_departments_endpoint(
     _user: Annotated[CurrentUser, Depends(require_permission(P.DEPARTMENT_READ))],
@@ -86,6 +88,7 @@ async def list_departments_endpoint(
 
 # ── GET /departments/{department_id} ─────────────────────────────────
 
+
 @router.get("/{department_id}", summary="Get department")
 async def get_department_endpoint(
     department_id: str,
@@ -100,6 +103,7 @@ async def get_department_endpoint(
 
 # ── PATCH /departments/{department_id} ───────────────────────────────
 
+
 @router.patch("/{department_id}", summary="Update department")
 async def update_department_endpoint(
     department_id: str,
@@ -111,13 +115,12 @@ async def update_department_endpoint(
     from app.application.departments.update_department import update_department
 
     updates = body.model_dump(exclude_unset=True)
-    department = await update_department(
-        department_id, updates, uow, actor_id=user.id, ctx=ctx
-    )
+    department = await update_department(department_id, updates, uow, actor_id=user.id, ctx=ctx)
     return success_response(data=_department_dict(department), message="Department updated.")
 
 
 # ── DELETE /departments/{department_id} ──────────────────────────────
+
 
 @router.delete("/{department_id}", summary="Soft-delete department")
 async def delete_department_endpoint(
@@ -133,6 +136,7 @@ async def delete_department_endpoint(
 
 
 # ── GET /departments/{department_id}/children ────────────────────────
+
 
 @router.get("/{department_id}/children", summary="Get child departments")
 async def get_children_endpoint(

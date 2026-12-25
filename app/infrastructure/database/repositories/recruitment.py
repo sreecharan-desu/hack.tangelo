@@ -84,9 +84,7 @@ class SqlJobApplicationRepository:
 
     async def get_for_update(self, application_id: str) -> JobApplication | None:
         result = await self._session.execute(
-            select(JobApplication)
-            .where(JobApplication.id == application_id)
-            .with_for_update()
+            select(JobApplication).where(JobApplication.id == application_id).with_for_update()
         )
         return result.scalars().first()
 
@@ -136,9 +134,7 @@ class SqlInterviewRepository:
         self._session = session
 
     async def get_by_id(self, interview_id: str) -> Interview | None:
-        result = await self._session.execute(
-            select(Interview).where(Interview.id == interview_id)
-        )
+        result = await self._session.execute(select(Interview).where(Interview.id == interview_id))
         return result.scalars().first()
 
     async def list_by_application(
@@ -191,9 +187,7 @@ class SqlInterviewFeedbackRepository:
 
     async def get_by_interview(self, interview_id: str) -> Sequence[InterviewFeedback]:
         result = await self._session.execute(
-            select(InterviewFeedback).where(
-                InterviewFeedback.interview_id == interview_id
-            )
+            select(InterviewFeedback).where(InterviewFeedback.interview_id == interview_id)
         )
         return result.scalars().all()
 

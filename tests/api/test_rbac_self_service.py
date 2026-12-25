@@ -143,9 +143,7 @@ async def test_employee_cannot_read_another_employee(client: AsyncClient):
     assert own.status_code == 200
     other = await client.get(f"/api/v1/employees/{IDS['other_emp']}", headers=headers)
     assert other.status_code == 403
-    nested = await client.get(
-        f"/api/v1/employees/{IDS['other_emp']}/attendance", headers=headers
-    )
+    nested = await client.get(f"/api/v1/employees/{IDS['other_emp']}/attendance", headers=headers)
     assert nested.status_code == 403
 
 
@@ -186,9 +184,7 @@ async def test_leave_self_service_and_cross_employee_deny(client: AsyncClient):
     leave_id = created.json()["data"]["id"]
     assert created.json()["data"]["employee_id"] == IDS["staff_emp"]
 
-    balances = await client.get(
-        "/api/v1/leaves/balances/me", headers=staff, params={"year": YEAR}
-    )
+    balances = await client.get("/api/v1/leaves/balances/me", headers=staff, params={"year": YEAR})
     assert balances.status_code == 200
     assert balances.json()["data"]
 
@@ -218,9 +214,7 @@ async def test_employee_cannot_read_org_reports(client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_invalid_token_does_not_leak_jwt_details(client: AsyncClient):
-    response = await client.get(
-        "/api/v1/auth/me", headers={"Authorization": "Bearer not-a-jwt"}
-    )
+    response = await client.get("/api/v1/auth/me", headers={"Authorization": "Bearer not-a-jwt"})
     assert response.status_code == 401
     message = response.json()["error"]["message"]
     assert message == "Invalid or expired token."

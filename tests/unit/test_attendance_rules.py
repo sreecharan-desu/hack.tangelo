@@ -1,12 +1,20 @@
 """Unit tests for attendance pure-domain rules."""
 
-
 from app.domain.attendance.enums import AttendanceSource, AttendanceStatus
 
 
 class TestAttendanceStatusEnum:
     def test_all_expected_statuses_exist(self) -> None:
-        expected = {"PRESENT", "ABSENT", "HALF_DAY", "LATE", "ON_LEAVE", "HOLIDAY", "WEEKEND", "WORK_FROM_HOME"}
+        expected = {
+            "PRESENT",
+            "ABSENT",
+            "HALF_DAY",
+            "LATE",
+            "ON_LEAVE",
+            "HOLIDAY",
+            "WEEKEND",
+            "WORK_FROM_HOME",
+        }
         actual = {s.value for s in AttendanceStatus}
         assert expected == actual
 

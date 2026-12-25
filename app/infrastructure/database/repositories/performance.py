@@ -63,9 +63,7 @@ class SqlPerformanceReviewRepository:
 
     async def get_for_update(self, review_id: str) -> PerformanceReview | None:
         result = await self._session.execute(
-            select(PerformanceReview)
-            .where(PerformanceReview.id == review_id)
-            .with_for_update()
+            select(PerformanceReview).where(PerformanceReview.id == review_id).with_for_update()
         )
         return result.scalars().first()
 

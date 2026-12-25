@@ -4,6 +4,7 @@ from __future__ import annotations
 
 # ── Permission strings ───────────────────────────────────────────────
 
+
 class P:
     """Flat namespace of every permission string used in the system."""
 
@@ -53,6 +54,7 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
 
 # ── Role names ───────────────────────────────────────────────────────
 
+
 class Role:
     SUPER_ADMIN = "SUPER_ADMIN"
     HR_ADMIN = "HR_ADMIN"
@@ -74,56 +76,99 @@ _HR_FULL = ALL_PERMISSIONS - {P.ADMIN_MANAGE}
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     Role.SUPER_ADMIN: ALL_PERMISSIONS,
-
     Role.HR_ADMIN: _HR_FULL | {P.ADMIN_MANAGE},
-
-    Role.HR_MANAGER: frozenset({
-        P.EMPLOYEE_READ, P.EMPLOYEE_CREATE, P.EMPLOYEE_UPDATE,
-        P.EMPLOYEE_COMPENSATION_READ,
-        P.DEPARTMENT_READ, P.DEPARTMENT_CREATE, P.DEPARTMENT_UPDATE,
-        P.ATTENDANCE_READ, P.ATTENDANCE_CREATE, P.ATTENDANCE_UPDATE,
-        P.LEAVE_READ, P.LEAVE_CREATE, P.LEAVE_APPROVE, P.LEAVE_REJECT, P.LEAVE_CANCEL,
-        P.RECRUITMENT_READ, P.RECRUITMENT_CREATE, P.RECRUITMENT_UPDATE, P.RECRUITMENT_MANAGE,
-        P.PERFORMANCE_READ, P.PERFORMANCE_CREATE, P.PERFORMANCE_EVALUATE,
-        P.DOCUMENT_READ, P.DOCUMENT_UPLOAD,
-        P.AUDIT_READ,
-    }),
-
-    Role.HR_EXECUTIVE: frozenset({
-        P.EMPLOYEE_READ, P.EMPLOYEE_CREATE, P.EMPLOYEE_UPDATE,
-        P.DEPARTMENT_READ,
-        P.ATTENDANCE_READ, P.ATTENDANCE_CREATE, P.ATTENDANCE_UPDATE,
-        P.LEAVE_READ, P.LEAVE_CREATE, P.LEAVE_APPROVE, P.LEAVE_REJECT,
-        P.RECRUITMENT_READ, P.RECRUITMENT_CREATE, P.RECRUITMENT_UPDATE,
-        P.PERFORMANCE_READ,
-        P.DOCUMENT_READ, P.DOCUMENT_UPLOAD,
-    }),
-
-    Role.MANAGER: frozenset({
-        P.EMPLOYEE_READ,
-        P.DEPARTMENT_READ,
-        P.ATTENDANCE_READ,
-        P.LEAVE_READ, P.LEAVE_APPROVE, P.LEAVE_REJECT,
-        P.PERFORMANCE_READ, P.PERFORMANCE_CREATE, P.PERFORMANCE_EVALUATE,
-        P.DOCUMENT_READ,
-    }),
-
-    Role.RECRUITER: frozenset({
-        P.EMPLOYEE_READ,
-        P.RECRUITMENT_READ, P.RECRUITMENT_CREATE, P.RECRUITMENT_UPDATE, P.RECRUITMENT_MANAGE,
-        P.DOCUMENT_READ, P.DOCUMENT_UPLOAD,
-    }),
-
-    Role.INTERVIEWER: frozenset({
-        P.RECRUITMENT_READ,
-        P.DOCUMENT_READ,
-    }),
-
-    Role.EMPLOYEE: frozenset({
-        P.EMPLOYEE_READ,
-        P.ATTENDANCE_READ, P.ATTENDANCE_CREATE,
-        P.LEAVE_READ, P.LEAVE_CREATE, P.LEAVE_CANCEL,
-        P.DOCUMENT_READ, P.DOCUMENT_UPLOAD,
-        P.PERFORMANCE_READ,
-    }),
+    Role.HR_MANAGER: frozenset(
+        {
+            P.EMPLOYEE_READ,
+            P.EMPLOYEE_CREATE,
+            P.EMPLOYEE_UPDATE,
+            P.EMPLOYEE_COMPENSATION_READ,
+            P.DEPARTMENT_READ,
+            P.DEPARTMENT_CREATE,
+            P.DEPARTMENT_UPDATE,
+            P.ATTENDANCE_READ,
+            P.ATTENDANCE_CREATE,
+            P.ATTENDANCE_UPDATE,
+            P.LEAVE_READ,
+            P.LEAVE_CREATE,
+            P.LEAVE_APPROVE,
+            P.LEAVE_REJECT,
+            P.LEAVE_CANCEL,
+            P.RECRUITMENT_READ,
+            P.RECRUITMENT_CREATE,
+            P.RECRUITMENT_UPDATE,
+            P.RECRUITMENT_MANAGE,
+            P.PERFORMANCE_READ,
+            P.PERFORMANCE_CREATE,
+            P.PERFORMANCE_EVALUATE,
+            P.DOCUMENT_READ,
+            P.DOCUMENT_UPLOAD,
+            P.AUDIT_READ,
+        }
+    ),
+    Role.HR_EXECUTIVE: frozenset(
+        {
+            P.EMPLOYEE_READ,
+            P.EMPLOYEE_CREATE,
+            P.EMPLOYEE_UPDATE,
+            P.DEPARTMENT_READ,
+            P.ATTENDANCE_READ,
+            P.ATTENDANCE_CREATE,
+            P.ATTENDANCE_UPDATE,
+            P.LEAVE_READ,
+            P.LEAVE_CREATE,
+            P.LEAVE_APPROVE,
+            P.LEAVE_REJECT,
+            P.RECRUITMENT_READ,
+            P.RECRUITMENT_CREATE,
+            P.RECRUITMENT_UPDATE,
+            P.PERFORMANCE_READ,
+            P.DOCUMENT_READ,
+            P.DOCUMENT_UPLOAD,
+        }
+    ),
+    Role.MANAGER: frozenset(
+        {
+            P.EMPLOYEE_READ,
+            P.DEPARTMENT_READ,
+            P.ATTENDANCE_READ,
+            P.LEAVE_READ,
+            P.LEAVE_APPROVE,
+            P.LEAVE_REJECT,
+            P.PERFORMANCE_READ,
+            P.PERFORMANCE_CREATE,
+            P.PERFORMANCE_EVALUATE,
+            P.DOCUMENT_READ,
+        }
+    ),
+    Role.RECRUITER: frozenset(
+        {
+            P.EMPLOYEE_READ,
+            P.RECRUITMENT_READ,
+            P.RECRUITMENT_CREATE,
+            P.RECRUITMENT_UPDATE,
+            P.RECRUITMENT_MANAGE,
+            P.DOCUMENT_READ,
+            P.DOCUMENT_UPLOAD,
+        }
+    ),
+    Role.INTERVIEWER: frozenset(
+        {
+            P.RECRUITMENT_READ,
+            P.DOCUMENT_READ,
+        }
+    ),
+    Role.EMPLOYEE: frozenset(
+        {
+            P.EMPLOYEE_READ,
+            P.ATTENDANCE_READ,
+            P.ATTENDANCE_CREATE,
+            P.LEAVE_READ,
+            P.LEAVE_CREATE,
+            P.LEAVE_CANCEL,
+            P.DOCUMENT_READ,
+            P.DOCUMENT_UPLOAD,
+            P.PERFORMANCE_READ,
+        }
+    ),
 }

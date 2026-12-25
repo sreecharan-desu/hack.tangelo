@@ -20,6 +20,7 @@ from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 
 # ── Custom errors ────────────────────────────────────────────────────
 
+
 class ReviewImmutableError(AppError):
     code = "REVIEW_IMMUTABLE"
     message = "Approved reviews cannot be modified."
@@ -27,6 +28,7 @@ class ReviewImmutableError(AppError):
 
 
 # ── Cycle DTOs ───────────────────────────────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class CycleDTO:
@@ -60,6 +62,7 @@ class ListCycleResult:
 
 
 # ── Review DTOs ──────────────────────────────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class GoalDTO:
@@ -137,6 +140,7 @@ class ListReviewResult:
 #  CYCLES
 # ═══════════════════════════════════════════════════════════════════
 
+
 @dataclass(frozen=True, slots=True)
 class CreateCycleInput:
     name: str
@@ -180,9 +184,7 @@ async def list_cycles(
     offset: int = 0,
     limit: int = 50,
 ) -> ListCycleResult:
-    items = await uow.performance_cycles.list_all(
-        status=status, offset=offset, limit=limit
-    )
+    items = await uow.performance_cycles.list_all(status=status, offset=offset, limit=limit)
     total = await uow.performance_cycles.count_all(status=status)
     return ListCycleResult(
         items=[_cycle_to_dto(c) for c in items],
@@ -195,6 +197,7 @@ async def list_cycles(
 # ═══════════════════════════════════════════════════════════════════
 #  REVIEWS
 # ═══════════════════════════════════════════════════════════════════
+
 
 @dataclass(frozen=True, slots=True)
 class CreateReviewInput:
@@ -239,9 +242,7 @@ async def create_review(
                 description=g.get("description"),
                 weight=Decimal(g["weight"]) if g.get("weight") else None,
                 target_date=(
-                    date_cls.fromisoformat(g["target_date"])
-                    if g.get("target_date")
-                    else None
+                    date_cls.fromisoformat(g["target_date"]) if g.get("target_date") else None
                 ),
                 status=g.get("status", "OPEN"),
                 achievement=Decimal(g["achievement"]) if g.get("achievement") else None,
@@ -317,9 +318,7 @@ async def submit_review(
         raise ReviewImmutableError("Approved reviews cannot be modified.")
 
     if review.status not in (ReviewStatus.DRAFT, ReviewStatus.SELF_REVIEW):
-        raise ValidationAppError(
-            f"Cannot submit a review with status {review.status}."
-        )
+        raise ValidationAppError(f"Cannot submit a review with status {review.status}.")
 
     old_status = review.status
     review.status = ReviewStatus.MANAGER_REVIEW
@@ -355,9 +354,7 @@ async def approve_review(
         raise ReviewImmutableError("Review is already approved.")
 
     if review.status not in (ReviewStatus.MANAGER_REVIEW, ReviewStatus.CALIBRATION):
-        raise ValidationAppError(
-            f"Cannot approve a review with status {review.status}."
-        )
+        raise ValidationAppError(f"Cannot approve a review with status {review.status}.")
 
     old_status = review.status
     review.status = ReviewStatus.COMPLETED

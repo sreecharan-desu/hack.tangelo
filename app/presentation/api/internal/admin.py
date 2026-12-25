@@ -25,9 +25,7 @@ async def clear_permission_cache(
     if r is not None:
         cursor = 0
         while True:
-            cursor, keys = await r.scan(
-                cursor=cursor, match="user:*:permissions", count=200
-            )
+            cursor, keys = await r.scan(cursor=cursor, match="user:*:permissions", count=200)
             if keys:
                 await r.delete(*keys)
                 cleared += len(keys)

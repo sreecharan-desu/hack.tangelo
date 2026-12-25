@@ -115,9 +115,7 @@ async def list_documents_endpoint(
             raise ForbiddenError("You can only view your own documents.")
         scoped_employee_id = actor_employee.id
 
-    result = await list_documents(
-        uow, offset=offset, limit=limit, employee_id=scoped_employee_id
-    )
+    result = await list_documents(uow, offset=offset, limit=limit, employee_id=scoped_employee_id)
     return success_response(
         data={
             "items": result.items,

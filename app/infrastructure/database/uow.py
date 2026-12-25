@@ -57,7 +57,8 @@ class SqlAlchemyUnitOfWork:
 
     def __init__(
         self,
-        session_factory: async_sessionmaker[AsyncSession] | Callable[[], AsyncSession] = async_session_factory,
+        session_factory: async_sessionmaker[AsyncSession]
+        | Callable[[], AsyncSession] = async_session_factory,
     ) -> None:
         self._session_factory = session_factory
         self._users: SqlUserRepository | None = None

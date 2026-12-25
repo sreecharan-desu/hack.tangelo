@@ -28,9 +28,7 @@ class SqlLeaveTypeRepository:
 
     async def list_active(self) -> Sequence[LeaveType]:
         result = await self._session.execute(
-            select(LeaveType)
-            .where(LeaveType.is_active.is_(True))
-            .order_by(LeaveType.name)
+            select(LeaveType).where(LeaveType.is_active.is_(True)).order_by(LeaveType.name)
         )
         return result.scalars().all()
 
@@ -39,9 +37,7 @@ class SqlLeaveBalanceRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def get(
-        self, employee_id: str, leave_type_id: str, year: int
-    ) -> LeaveBalance | None:
+    async def get(self, employee_id: str, leave_type_id: str, year: int) -> LeaveBalance | None:
         result = await self._session.execute(
             select(LeaveBalance).where(
                 and_(
@@ -69,9 +65,7 @@ class SqlLeaveBalanceRepository:
         )
         return result.scalars().first()
 
-    async def list_by_employee(
-        self, employee_id: str, year: int
-    ) -> Sequence[LeaveBalance]:
+    async def list_by_employee(self, employee_id: str, year: int) -> Sequence[LeaveBalance]:
         result = await self._session.execute(
             select(LeaveBalance).where(
                 and_(
@@ -104,9 +98,7 @@ class SqlLeaveRequestRepository:
 
     async def get_for_update(self, request_id: str) -> LeaveRequest | None:
         result = await self._session.execute(
-            select(LeaveRequest)
-            .where(LeaveRequest.id == request_id)
-            .with_for_update()
+            select(LeaveRequest).where(LeaveRequest.id == request_id).with_for_update()
         )
         return result.scalars().first()
 
@@ -123,10 +115,12 @@ class SqlLeaveRequestRepository:
                 LeaveRequest.employee_id == employee_id,
                 LeaveRequest.start_date <= end_date,
                 LeaveRequest.end_date >= start_date,
-                LeaveRequest.status.in_([
-                    LeaveRequestStatus.PENDING,
-                    LeaveRequestStatus.APPROVED,
-                ]),
+                LeaveRequest.status.in_(
+                    [
+                        LeaveRequestStatus.PENDING,
+                        LeaveRequestStatus.APPROVED,
+                    ]
+                ),
             )
         )
         if exclude_id is not None:
