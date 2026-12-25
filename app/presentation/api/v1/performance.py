@@ -36,7 +36,7 @@ router = APIRouter(prefix="/performance", tags=["Performance"])
 # ── Cycles ───────────────────────────────────────────────────────────
 
 
-@router.post("/cycles")
+@router.post("/cycles", summary="Create performance cycle")
 async def create_cycle_endpoint(
     body: CreateCycleRequest,
     user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_CREATE))],
@@ -53,7 +53,7 @@ async def create_cycle_endpoint(
     return created_response(data=asdict(result), message="Performance cycle created.")
 
 
-@router.get("/cycles")
+@router.get("/cycles", summary="List performance cycles")
 async def list_cycles_endpoint(
     _user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -75,7 +75,7 @@ async def list_cycles_endpoint(
 # ── Reviews ──────────────────────────────────────────────────────────
 
 
-@router.post("/reviews")
+@router.post("/reviews", summary="Create performance review")
 async def create_review_endpoint(
     body: CreateReviewRequest,
     user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_CREATE))],
@@ -96,7 +96,7 @@ async def create_review_endpoint(
     return created_response(data=asdict(result), message="Performance review created.")
 
 
-@router.get("/reviews")
+@router.get("/reviews", summary="List performance reviews")
 async def list_reviews_endpoint(
     _user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -124,7 +124,7 @@ async def list_reviews_endpoint(
     )
 
 
-@router.get("/reviews/{review_id}")
+@router.get("/reviews/{review_id}", summary="Get performance review")
 async def get_review_endpoint(
     review_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_READ))],
@@ -134,7 +134,7 @@ async def get_review_endpoint(
     return success_response(data=asdict(result))
 
 
-@router.post("/reviews/{review_id}/submit")
+@router.post("/reviews/{review_id}/submit", summary="Submit performance review")
 async def submit_review_endpoint(
     review_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_CREATE))],
@@ -145,7 +145,7 @@ async def submit_review_endpoint(
     return success_response(data=asdict(result), message="Review submitted for approval.")
 
 
-@router.post("/reviews/{review_id}/approve")
+@router.post("/reviews/{review_id}/approve", summary="Approve performance review")
 async def approve_review_endpoint(
     review_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_EVALUATE))],

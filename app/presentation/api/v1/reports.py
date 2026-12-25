@@ -26,7 +26,7 @@ from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
-@router.get("/headcount")
+@router.get("/headcount", summary="Headcount by department")
 async def headcount_report(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -64,7 +64,7 @@ async def headcount_report(
     return success_response(data={"departments": rows, "total": total})
 
 
-@router.get("/attendance-summary")
+@router.get("/attendance-summary", summary="Attendance summary")
 async def attendance_summary_report(
     user: Annotated[CurrentUser, Depends(require_permission(P.ATTENDANCE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -98,7 +98,7 @@ async def attendance_summary_report(
     )
 
 
-@router.get("/leave-usage")
+@router.get("/leave-usage", summary="Leave usage by type")
 async def leave_usage_report(
     user: Annotated[CurrentUser, Depends(require_permission(P.LEAVE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],

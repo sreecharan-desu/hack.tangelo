@@ -9,7 +9,7 @@
 ## Reporting a vulnerability
 
 Please don't open a public issue for security problems. Report them privately with
-[GitHub's private vulnerability reporting](https://github.com/sreecharan-desu/tangelo/security/advisories/new).
+[GitHub's private vulnerability reporting](https://github.com/sreecharan-desu/hack.tangelo/security/advisories/new).
 
 Include the Tangelo version or commit, steps to reproduce against a local instance, and the impact you see. Use fictional `@example.com` accounts and a local Postgres/Redis setup. Do not include production credentials, tokens, or real employee records.
 

@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 
+from app.core.config import get_settings
 from app.core.dependencies import require_internal_token
 from app.core.responses import ORJSONResponse
 from app.infrastructure.cache.redis import get_redis
@@ -29,18 +30,23 @@ async def readiness_check(
     except Exception as exc:
         checks["postgres"] = f"error: {exc}"
 
-    # Redis
+    # Redis is optional. Report its state without failing readiness when unset.
     try:
         r = await get_redis()
         if r is not None:
             await r.ping()
             checks["redis"] = "ok"
+        elif not get_settings().redis_configured:
+            checks["redis"] = "optional"
         else:
             checks["redis"] = "unavailable"
     except Exception as exc:
         checks["redis"] = f"error: {exc}"
 
-    all_ok = all(v == "ok" for v in checks.values())
+    all_ok = checks.get("postgres") == "ok" and checks.get("redis") in {
+        "ok",
+        "optional",
+    }
     status_code = 200 if all_ok else 503
 
     return ORJSONResponse(

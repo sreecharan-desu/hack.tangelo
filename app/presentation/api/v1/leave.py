@@ -45,7 +45,7 @@ from app.presentation.schemas.leave import (
 router = APIRouter(prefix="/leaves", tags=["Leave"])
 
 
-@router.post("")
+@router.post("", summary="Submit a leave request")
 async def apply_leave_endpoint(
     body: ApplyLeaveRequest,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -65,7 +65,7 @@ async def apply_leave_endpoint(
     return created_response(data=asdict(result), message="Leave request submitted.")
 
 
-@router.get("")
+@router.get("", summary="List leave requests")
 async def list_leaves_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -99,7 +99,7 @@ async def list_leaves_endpoint(
     )
 
 
-@router.get("/balances/me")
+@router.get("/balances/me", summary="Current user leave balances")
 async def my_balances_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -110,7 +110,7 @@ async def my_balances_endpoint(
     return success_response(data=[asdict(b) for b in balances])
 
 
-@router.get("/{leave_id}")
+@router.get("/{leave_id}", summary="Get leave request")
 async def get_leave_endpoint(
     leave_id: str,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -125,7 +125,7 @@ async def get_leave_endpoint(
     return success_response(data=asdict(result))
 
 
-@router.post("/{leave_id}/approve")
+@router.post("/{leave_id}/approve", summary="Approve leave request")
 async def approve_leave_endpoint(
     leave_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.LEAVE_APPROVE))],
@@ -138,7 +138,7 @@ async def approve_leave_endpoint(
     return success_response(data=asdict(result), message="Leave request approved.")
 
 
-@router.post("/{leave_id}/reject")
+@router.post("/{leave_id}/reject", summary="Reject leave request")
 async def reject_leave_endpoint(
     leave_id: str,
     body: RejectLeaveRequest,
@@ -150,7 +150,7 @@ async def reject_leave_endpoint(
     return success_response(data=asdict(result), message="Leave request rejected.")
 
 
-@router.post("/{leave_id}/cancel")
+@router.post("/{leave_id}/cancel", summary="Cancel leave request")
 async def cancel_leave_endpoint(
     leave_id: str,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -166,7 +166,7 @@ async def cancel_leave_endpoint(
 leave_types_router = APIRouter(prefix="/leave-types", tags=["Leave"])
 
 
-@leave_types_router.get("")
+@leave_types_router.get("", summary="List leave types")
 async def list_leave_types_endpoint(
     _user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],

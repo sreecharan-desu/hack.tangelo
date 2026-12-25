@@ -86,7 +86,7 @@ def _require_cookie_origin(request: Request) -> None:
         raise ForbiddenError("Origin is not allowed for cookie-authenticated request.")
 
 
-@router.post("/login")
+@router.post("/login", summary="Sign in")
 async def login_endpoint(
     body: LoginRequest,
     response: Response,
@@ -118,7 +118,7 @@ async def login_endpoint(
     return out
 
 
-@router.post("/refresh")
+@router.post("/refresh", summary="Refresh access token")
 async def refresh_endpoint(
     request: Request,
     response: Response,
@@ -147,7 +147,7 @@ async def refresh_endpoint(
     return out
 
 
-@router.post("/logout")
+@router.post("/logout", summary="Sign out")
 async def logout_endpoint(
     request: Request,
     response: Response,
@@ -168,7 +168,7 @@ async def logout_endpoint(
     return out
 
 
-@router.post("/forgot-password")
+@router.post("/forgot-password", summary="Request a password-reset code")
 async def forgot_password_endpoint(
     body: ForgotPasswordRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -179,7 +179,7 @@ async def forgot_password_endpoint(
     )
 
 
-@router.post("/verify-otp")
+@router.post("/verify-otp", summary="Verify a password-reset code")
 async def verify_otp_endpoint(
     body: VerifyOTPRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -191,7 +191,7 @@ async def verify_otp_endpoint(
     )
 
 
-@router.post("/reset-password")
+@router.post("/reset-password", summary="Set a new password")
 async def reset_password_endpoint(
     body: ResetPasswordRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -205,7 +205,7 @@ async def reset_password_endpoint(
     return success_response(message="Password has been reset. Please log in again.")
 
 
-@router.get("/me")
+@router.get("/me", summary="Current user")
 async def me_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],

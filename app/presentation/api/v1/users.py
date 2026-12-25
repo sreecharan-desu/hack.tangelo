@@ -15,7 +15,7 @@ from app.presentation.schemas.users import AssignRolesRequest
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-@router.get("")
+@router.get("", summary="List users")
 async def list_users_endpoint(
     _user: Annotated[CurrentUser, Depends(require_permission(P.ADMIN_MANAGE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
@@ -45,7 +45,7 @@ async def list_users_endpoint(
     )
 
 
-@router.get("/{user_id}")
+@router.get("/{user_id}", summary="Get user")
 async def get_user_endpoint(
     user_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.ADMIN_MANAGE))],
@@ -66,7 +66,7 @@ async def get_user_endpoint(
     )
 
 
-@router.put("/{user_id}/roles")
+@router.put("/{user_id}/roles", summary="Replace user roles")
 async def assign_roles_endpoint(
     user_id: str,
     body: AssignRolesRequest,

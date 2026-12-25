@@ -7,12 +7,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- Status page at `/` and a public `/health` route.
+- Deployment notes for Vercel environment variables and project settings.
 - Contributor guide, security policy, code of conduct, and this changelog for the public repository.
 - README steps for a local run with Postgres and Redis, without production secrets.
 
 ### Changed
-- README and CI badge now point at `sreecharan-desu/tangelo`.
+- README clone URL and repository links now point at `sreecharan-desu/hack.tangelo`.
 - `.env.example` defaults to a local Postgres URL instead of a hosted database host.
+- Redis is optional. Login lockout is skipped when `REDIS_URL` is empty.
+- On Vercel, and when using a Neon pooler host, the database engine uses `NullPool`.
+- A missing `DATABASE_URL` or `JWT_SECRET_KEY` returns a configuration response instead of crashing startup.
+
+### Fixed
+- The deployed root URL no longer returns 404.
 
 ### Fixed
 - Refresh-token rotation, password-reset consume, login lockout peer handling, leave-balance reservation, and document upload confirmation are atomic. See the auth hardening merge on `main`.
@@ -38,5 +46,5 @@ First public tree of the HR API.
 ### Security
 - `PUT /api/v1/users/{id}/roles` still lets any caller with `admin.manage` assign `HR_ADMIN`. That grant policy is unchanged.
 
-[Unreleased]: https://github.com/sreecharan-desu/tangelo/compare/main...HEAD
-[0.1.0]: https://github.com/sreecharan-desu/tangelo/commit/5b26ccbd04961e4930c9118bcffbf65f71566283
+[Unreleased]: https://github.com/sreecharan-desu/hack.tangelo/compare/main...HEAD
+[0.1.0]: https://github.com/sreecharan-desu/hack.tangelo/commit/5b26ccbd04961e4930c9118bcffbf65f71566283

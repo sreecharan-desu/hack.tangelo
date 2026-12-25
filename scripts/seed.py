@@ -34,7 +34,7 @@ async def seed() -> None:
         print("ERROR: seed.py refuses to run in production.")
         sys.exit(1)
 
-    print(f"Seeding HRMF ({settings.APP_ENV}) …")
+    print(f"Seeding Tangelo ({settings.APP_ENV}) …")
 
     async with SqlAlchemyUnitOfWork() as uow:
         # ── 1. Permissions (upsert by code) ──────────────────────
