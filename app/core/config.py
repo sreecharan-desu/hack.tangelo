@@ -43,6 +43,7 @@ class Settings(BaseSettings):
         if len(value.encode()) < 32:
             raise ValueError("JWT_SECRET_KEY must be at least 32 bytes")
         return value
+
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
@@ -70,7 +71,11 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             import json
 
-            return json.loads(v) if v.startswith("[") else [s.strip() for s in v.split(",") if s.strip()]
+            return (
+                json.loads(v)
+                if v.startswith("[")
+                else [s.strip() for s in v.split(",") if s.strip()]
+            )
         return v
 
     # ── Object Storage (S3-compatible) ───────────────────────────────

@@ -26,7 +26,9 @@ async def assign_roles(
     for name in role_names:
         role = await uow.roles.get_by_name(name)
         if role is None:
-            raise NotFoundError(f"Role '{name}' does not exist in the database. Run the seed first.")
+            raise NotFoundError(
+                f"Role '{name}' does not exist in the database. Run the seed first."
+            )
         roles.append(role)
 
     user.roles = roles

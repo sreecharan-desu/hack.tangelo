@@ -33,8 +33,7 @@ def validate_document_input(filename: str, size_bytes: int) -> str:
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in ALLOWED_EXTENSIONS:
         raise ValidationAppError(
-            f"File extension '{ext}' not allowed. "
-            f"Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}"
+            f"File extension '{ext}' not allowed. Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}"
         )
     if size_bytes > MAX_SIZE_BYTES:
         raise ValidationAppError(
@@ -118,9 +117,7 @@ async def confirm_upload(
     try:
         obj_info = head_object(doc.storage_key)
     except Exception as exc:
-        raise ValidationAppError(
-            "Object not found in storage. Upload may have failed."
-        ) from exc
+        raise ValidationAppError("Object not found in storage. Upload may have failed.") from exc
 
     actual_size = obj_info.get("ContentLength")
     if actual_size is None or int(actual_size) != int(doc.size_bytes):
@@ -129,9 +126,7 @@ async def confirm_upload(
             expected=doc.size_bytes,
             actual=actual_size,
         )
-        raise ValidationAppError(
-            "Uploaded object size does not match the declared size."
-        )
+        raise ValidationAppError("Uploaded object size does not match the declared size.")
 
     doc.status = DocumentStatus.AVAILABLE
 
@@ -164,9 +159,7 @@ async def list_documents(
 ) -> PaginatedDocuments:
     """List documents with pagination."""
     base = select(Document).where(Document.status != DocumentStatus.DELETED)
-    count_base = select(func.count(Document.id)).where(
-        Document.status != DocumentStatus.DELETED
-    )
+    count_base = select(func.count(Document.id)).where(Document.status != DocumentStatus.DELETED)
 
     if employee_id:
         base = base.where(Document.employee_id == employee_id)
@@ -174,10 +167,14 @@ async def list_documents(
 
     total = (await uow.session.execute(count_base)).scalar_one()
     rows = (
-        await uow.session.execute(
-            base.order_by(Document.created_at.desc()).offset(offset).limit(limit)
+        (
+            await uow.session.execute(
+                base.order_by(Document.created_at.desc()).offset(offset).limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     items = [
         {

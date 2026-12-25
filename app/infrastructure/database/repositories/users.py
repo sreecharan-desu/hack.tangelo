@@ -21,23 +21,16 @@ class SqlUserRepository:
         )
 
     async def get_by_id(self, user_id: str) -> User | None:
-        result = await self._session.execute(
-            self._base_query().where(User.id == user_id)
-        )
+        result = await self._session.execute(self._base_query().where(User.id == user_id))
         return result.scalars().first()
 
     async def get_by_email(self, email: str) -> User | None:
-        result = await self._session.execute(
-            self._base_query().where(User.email == email)
-        )
+        result = await self._session.execute(self._base_query().where(User.email == email))
         return result.scalars().first()
 
     async def list_all(self, *, offset: int = 0, limit: int = 50) -> Sequence[User]:
         result = await self._session.execute(
-            self._base_query()
-            .order_by(User.created_at.desc())
-            .offset(offset)
-            .limit(limit)
+            self._base_query().order_by(User.created_at.desc()).offset(offset).limit(limit)
         )
         return result.scalars().all()
 

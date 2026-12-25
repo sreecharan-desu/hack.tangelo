@@ -23,24 +23,18 @@ class SqlRoleRepository:
 
     async def get_by_name(self, name: str) -> Role | None:
         result = await self._session.execute(
-            select(Role)
-            .options(selectinload(Role.permissions))
-            .where(Role.name == name)
+            select(Role).options(selectinload(Role.permissions)).where(Role.name == name)
         )
         return result.scalars().first()
 
     async def get_by_id(self, role_id: str) -> Role | None:
         result = await self._session.execute(
-            select(Role)
-            .options(selectinload(Role.permissions))
-            .where(Role.id == role_id)
+            select(Role).options(selectinload(Role.permissions)).where(Role.id == role_id)
         )
         return result.scalars().first()
 
     async def list_all(self) -> Sequence[Role]:
-        result = await self._session.execute(
-            select(Role).options(selectinload(Role.permissions))
-        )
+        result = await self._session.execute(select(Role).options(selectinload(Role.permissions)))
         return result.scalars().all()
 
     async def create(self, role: Role) -> Role:
@@ -65,9 +59,7 @@ class SqlPermissionRepository:
         self._session = session
 
     async def get_by_code(self, code: str) -> Permission | None:
-        result = await self._session.execute(
-            select(Permission).where(Permission.code == code)
-        )
+        result = await self._session.execute(select(Permission).where(Permission.code == code))
         return result.scalars().first()
 
     async def list_all(self) -> Sequence[Permission]:
@@ -103,9 +95,7 @@ class SqlRefreshTokenRepository:
 
     async def get_by_token_hash_for_update(self, token_hash: str) -> RefreshToken | None:
         result = await self._session.execute(
-            select(RefreshToken)
-            .where(RefreshToken.token_hash == token_hash)
-            .with_for_update()
+            select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update()
         )
         return result.scalars().first()
 
@@ -161,15 +151,11 @@ class SqlPasswordResetRepository:
 
     async def get_by_token_hash(self, token_hash: str) -> PasswordResetToken | None:
         result = await self._session.execute(
-            select(PasswordResetToken).where(
-                PasswordResetToken.token_hash == token_hash
-            )
+            select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
         )
         return result.scalars().first()
 
-    async def get_by_token_hash_for_update(
-        self, token_hash: str
-    ) -> PasswordResetToken | None:
+    async def get_by_token_hash_for_update(self, token_hash: str) -> PasswordResetToken | None:
         result = await self._session.execute(
             select(PasswordResetToken)
             .where(PasswordResetToken.token_hash == token_hash)

@@ -29,6 +29,7 @@ _bearer = HTTPBearer(auto_error=False)
 
 # ── DB session (legacy compat) ───────────────────────────────────────
 
+
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     """Yield an async DB session and handle commit/rollback."""
     async with async_session_factory() as session:
@@ -47,6 +48,7 @@ def get_app_settings() -> Settings:
 
 # ── Unit of Work ─────────────────────────────────────────────────────
 
+
 async def get_uow() -> AsyncGenerator[SqlAlchemyUnitOfWork, None]:
     """Yield a UoW scoped to the request."""
     async with SqlAlchemyUnitOfWork() as uow:
@@ -54,6 +56,7 @@ async def get_uow() -> AsyncGenerator[SqlAlchemyUnitOfWork, None]:
 
 
 # ── Request context ──────────────────────────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class RequestContext:
@@ -78,7 +81,9 @@ def resolve_client_ip(request: Request, trusted_proxies: list[str] | None = None
     Adding or removing X-Forwarded-For must not select a different bucket.
     """
     peer = request.client.host if request.client else "unknown"
-    trusted = set(trusted_proxies if trusted_proxies is not None else get_settings().TRUSTED_PROXIES)
+    trusted = set(
+        trusted_proxies if trusted_proxies is not None else get_settings().TRUSTED_PROXIES
+    )
     hops = _forwarded_hops(request)
 
     if not trusted or peer not in trusted:
@@ -102,6 +107,7 @@ async def get_request_context(request: Request) -> RequestContext:
 
 
 # ── Current user (Bearer access token) ──────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class CurrentUser:
@@ -155,6 +161,7 @@ async def get_current_user(
 
 # ── Permission gate factory ─────────────────────────────────────────
 
+
 def require_permission(code: str) -> Callable:
     """Return a FastAPI dependency that checks the user has *code* permission."""
 
@@ -169,6 +176,7 @@ def require_permission(code: str) -> Callable:
 
 
 # ── Internal token guard ─────────────────────────────────────────────
+
 
 async def require_internal_token(
     x_internal_token: Annotated[str | None, Header(alias="X-Internal-Token")] = None,

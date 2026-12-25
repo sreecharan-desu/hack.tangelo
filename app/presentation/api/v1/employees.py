@@ -51,6 +51,7 @@ router = APIRouter(prefix="/employees", tags=["Employees"])
 
 # ── Helpers ──────────────────────────────────────────────────────────
 
+
 def _employee_dict(emp: Employee, *, include_compensation: bool = False) -> dict:
     """Serialise an Employee ORM instance to a response dict."""
     data = {
@@ -99,6 +100,7 @@ async def _require_nested_access(
 
 # ── POST /employees ──────────────────────────────────────────────────
 
+
 @router.post("", summary="Create employee")
 async def create_employee_endpoint(
     body: CreateEmployeeRequest,
@@ -128,6 +130,7 @@ async def create_employee_endpoint(
 
 
 # ── GET /employees ───────────────────────────────────────────────────
+
 
 @router.get("", summary="List employees")
 async def list_employees_endpoint(
@@ -177,6 +180,7 @@ async def list_employees_endpoint(
 
 # ── GET /employees/{employee_id} ─────────────────────────────────────
 
+
 @router.get("/{employee_id}", summary="Get employee")
 async def get_employee_endpoint(
     employee_id: str,
@@ -187,12 +191,11 @@ async def get_employee_endpoint(
     await require_employee_access(user, employee, uow)
 
     include_comp = can_view_compensation(user, employee.user_id)
-    return success_response(
-        data=_employee_dict(employee, include_compensation=include_comp)
-    )
+    return success_response(data=_employee_dict(employee, include_compensation=include_comp))
 
 
 # ── PATCH /employees/{employee_id} ──────────────────────────────────
+
 
 @router.patch("/{employee_id}", summary="Update employee")
 async def update_employee_endpoint(
@@ -203,13 +206,12 @@ async def update_employee_endpoint(
     ctx: Annotated[RequestContext, Depends(get_request_context)],
 ) -> ORJSONResponse:
     updates = body.model_dump(exclude_unset=True)
-    employee = await update_employee(
-        employee_id, updates, uow, actor_id=user.id, ctx=ctx
-    )
+    employee = await update_employee(employee_id, updates, uow, actor_id=user.id, ctx=ctx)
     return success_response(data=_employee_dict(employee), message="Employee updated.")
 
 
 # ── DELETE /employees/{employee_id} ──────────────────────────────────
+
 
 @router.delete("/{employee_id}", summary="Soft-delete employee")
 async def delete_employee_endpoint(
@@ -223,6 +225,7 @@ async def delete_employee_endpoint(
 
 
 # ── PATCH /employees/{employee_id}/compensation ─────────────────────
+
 
 @router.patch("/{employee_id}/compensation", summary="Update compensation")
 async def update_compensation_endpoint(
@@ -244,15 +247,14 @@ async def update_compensation_endpoint(
             "employee_id": comp.employee_id,
             "salary": str(comp.salary),
             "currency": comp.currency,
-            "effective_from": (
-                comp.effective_from.isoformat() if comp.effective_from else None
-            ),
+            "effective_from": (comp.effective_from.isoformat() if comp.effective_from else None),
         },
         message="Compensation updated.",
     )
 
 
 # ── Nested reads ─────────────────────────────────────────────────────
+
 
 @router.get("/{employee_id}/attendance", summary="Employee attendance records")
 async def employee_attendance_endpoint(

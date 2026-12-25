@@ -28,6 +28,7 @@ from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 
 # ── Custom errors ────────────────────────────────────────────────────
 
+
 class LeaveInsufficientBalanceError(AppError):
     code = "LEAVE_INSUFFICIENT_BALANCE"
     message = "Insufficient leave balance."
@@ -41,6 +42,7 @@ class LeaveInvalidStatusError(AppError):
 
 
 # ── DTOs ─────────────────────────────────────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class LeaveRequestDTO:
@@ -109,6 +111,7 @@ class LeaveBalanceDTO:
 
 # ── Apply for leave ──────────────────────────────────────────────────
 
+
 @dataclass(frozen=True, slots=True)
 class ApplyLeaveInput:
     employee_id: str
@@ -144,9 +147,7 @@ async def apply_leave(
     year = start.year
     # Lock the balance row so concurrent applications cannot both pass the
     # remaining-days check against a balance that covers only one request.
-    balance = await uow.leave_balances.get_for_update(
-        data.employee_id, data.leave_type_id, year
-    )
+    balance = await uow.leave_balances.get_for_update(data.employee_id, data.leave_type_id, year)
     if balance is None:
         raise LeaveInsufficientBalanceError("No leave balance allocated for this type/year.")
 
@@ -193,6 +194,7 @@ async def apply_leave(
 
 # ── Approve ──────────────────────────────────────────────────────────
 
+
 async def approve_leave(
     uow: SqlAlchemyUnitOfWork,
     user: CurrentUser,
@@ -216,9 +218,7 @@ async def approve_leave(
     to_status = LeaveRequestStatus.APPROVED
 
     if not LeaveRequestStatus.can_transition(from_status, to_status):
-        raise LeaveInvalidStatusError(
-            f"Cannot transition from {from_status} to {to_status}."
-        )
+        raise LeaveInvalidStatusError(f"Cannot transition from {from_status} to {to_status}.")
 
     balance = await uow.leave_balances.get_for_update(
         request.employee_id, request.leave_type_id, request.start_date.year
@@ -275,6 +275,7 @@ async def approve_leave(
 
 # ── Reject ───────────────────────────────────────────────────────────
 
+
 async def reject_leave(
     uow: SqlAlchemyUnitOfWork,
     user: CurrentUser,
@@ -298,9 +299,7 @@ async def reject_leave(
     to_status = LeaveRequestStatus.REJECTED
 
     if not LeaveRequestStatus.can_transition(from_status, to_status):
-        raise LeaveInvalidStatusError(
-            f"Cannot transition from {from_status} to {to_status}."
-        )
+        raise LeaveInvalidStatusError(f"Cannot transition from {from_status} to {to_status}.")
 
     if from_status == LeaveRequestStatus.PENDING:
         balance = await uow.leave_balances.get_for_update(
@@ -335,6 +334,7 @@ async def reject_leave(
 
 # ── Cancel ───────────────────────────────────────────────────────────
 
+
 async def cancel_leave(
     uow: SqlAlchemyUnitOfWork,
     user: CurrentUser,
@@ -355,9 +355,7 @@ async def cancel_leave(
     to_status = LeaveRequestStatus.CANCELLED
 
     if not LeaveRequestStatus.can_transition(from_status, to_status):
-        raise LeaveInvalidStatusError(
-            f"Cannot transition from {from_status} to {to_status}."
-        )
+        raise LeaveInvalidStatusError(f"Cannot transition from {from_status} to {to_status}.")
 
     balance = await uow.leave_balances.get_for_update(
         request.employee_id, request.leave_type_id, request.start_date.year
@@ -390,6 +388,7 @@ async def cancel_leave(
 
 # ── List leaves ──────────────────────────────────────────────────────
 
+
 async def list_leaves(
     uow: SqlAlchemyUnitOfWork,
     *,
@@ -401,9 +400,7 @@ async def list_leaves(
     items = await uow.leave_requests.list_filtered(
         employee_id=employee_id, status=status, offset=offset, limit=limit
     )
-    total = await uow.leave_requests.count_filtered(
-        employee_id=employee_id, status=status
-    )
+    total = await uow.leave_requests.count_filtered(employee_id=employee_id, status=status)
     return ListLeaveResult(
         items=[_to_dto(r) for r in items],
         total=total,
@@ -413,6 +410,7 @@ async def list_leaves(
 
 
 # ── Get single leave request ────────────────────────────────────────
+
 
 async def get_leave(
     uow: SqlAlchemyUnitOfWork,
@@ -425,6 +423,7 @@ async def get_leave(
 
 
 # ── List leave types ────────────────────────────────────────────────
+
 
 async def list_leave_types(
     uow: SqlAlchemyUnitOfWork,
@@ -444,6 +443,7 @@ async def list_leave_types(
 
 
 # ── My balances ─────────────────────────────────────────────────────
+
 
 async def get_my_balances(
     uow: SqlAlchemyUnitOfWork,

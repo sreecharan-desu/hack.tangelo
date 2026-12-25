@@ -215,9 +215,7 @@ async def list_applications_endpoint(
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
 ) -> ORJSONResponse:
-    result = await list_applications(
-        uow, job_id=job_id, stage=stage, offset=offset, limit=limit
-    )
+    result = await list_applications(uow, job_id=job_id, stage=stage, offset=offset, limit=limit)
     return success_response(
         data={
             "items": [asdict(i) for i in result.items],
@@ -270,6 +268,7 @@ async def move_stage_endpoint(
 
 # ── Interviews (nested under applications) ───────────────────────────
 
+
 @applications_router.post("/{application_id}/interviews")
 async def create_interview_endpoint(
     application_id: str,
@@ -301,9 +300,7 @@ async def list_interviews_endpoint(
     if Role.INTERVIEWER in user.roles and P.RECRUITMENT_MANAGE not in user.permissions:
         from app.application.recruitment.use_cases import _interview_to_dto
 
-        raw = await uow.interviews.list_by_interviewer(
-            user.id, offset=offset, limit=limit
-        )
+        raw = await uow.interviews.list_by_interviewer(user.id, offset=offset, limit=limit)
         return success_response(data=[asdict(_interview_to_dto(i)) for i in raw])
 
     results = await list_interviews(uow, application_id, offset=offset, limit=limit)

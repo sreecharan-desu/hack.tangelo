@@ -110,7 +110,13 @@ def create_app() -> FastAPI:
         details = []
         for err in exc.errors():
             loc = err.get("loc", ())
-            field = ".".join(str(p) for p in loc[1:]) if len(loc) > 1 else str(loc[0]) if loc else "unknown"
+            field = (
+                ".".join(str(p) for p in loc[1:])
+                if len(loc) > 1
+                else str(loc[0])
+                if loc
+                else "unknown"
+            )
             details.append({"field": field, "message": err.get("msg", "")})
         return ORJSONResponse(
             content={

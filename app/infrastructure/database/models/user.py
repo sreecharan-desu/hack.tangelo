@@ -45,6 +45,7 @@ user_roles = Table(
 
 # ── Permission ────────────────────────────────────────────────────────
 
+
 class Permission(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "permissions"
 
@@ -58,6 +59,7 @@ class Permission(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 # ── Role ──────────────────────────────────────────────────────────────
+
 
 class Role(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "roles"
@@ -76,6 +78,7 @@ class Role(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 # ── User ──────────────────────────────────────────────────────────────
+
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "users"
@@ -102,6 +105,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 # ── Refresh token ─────────────────────────────────────────────────────
 
+
 class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "refresh_tokens"
     __table_args__ = (
@@ -124,6 +128,7 @@ class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 # ── Password reset token ─────────────────────────────────────────────
+
 
 class PasswordResetToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "password_reset_tokens"

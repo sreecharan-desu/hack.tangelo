@@ -137,9 +137,7 @@ class SqlEmployeeRepository:
 
     async def get_by_id_include_deleted(self, employee_id: str) -> Employee | None:
         """Used for manager cycle detection – includes soft-deleted rows."""
-        result = await self._session.execute(
-            self._base_query().where(Employee.id == employee_id)
-        )
+        result = await self._session.execute(self._base_query().where(Employee.id == employee_id))
         return result.scalars().first()
 
 
@@ -149,9 +147,7 @@ class SqlEmployeeCompensationRepository:
 
     async def get_by_employee_id(self, employee_id: str) -> EmployeeCompensation | None:
         result = await self._session.execute(
-            select(EmployeeCompensation).where(
-                EmployeeCompensation.employee_id == employee_id
-            )
+            select(EmployeeCompensation).where(EmployeeCompensation.employee_id == employee_id)
         )
         return result.scalars().first()
 

@@ -334,9 +334,7 @@ async def test_leave_apply_approve_updates_balance(client):
     notes = _data(await client.get("/api/v1/notifications", headers=sh))
     assert notes["items"]
     nid = notes["items"][0]["id"]
-    assert (
-        await client.post(f"/api/v1/notifications/{nid}/read", headers=sh)
-    ).status_code == 200
+    assert (await client.post(f"/api/v1/notifications/{nid}/read", headers=sh)).status_code == 200
     assert (await client.post("/api/v1/notifications/read-all", headers=sh)).status_code == 200
 
 

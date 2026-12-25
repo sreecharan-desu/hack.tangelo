@@ -20,6 +20,7 @@ from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 
 # ── Custom errors ────────────────────────────────────────────────────
 
+
 class ApplicationInvalidStageTransitionError(AppError):
     code = "APPLICATION_INVALID_STAGE_TRANSITION"
     message = "Invalid application stage transition."
@@ -32,15 +33,18 @@ class ApplicationNotInterviewableError(AppError):
     status_code = 422
 
 
-_INTERVIEWABLE_STAGES: frozenset[str] = frozenset({
-    ApplicationStage.INTERVIEW,
-    ApplicationStage.TECHNICAL,
-    ApplicationStage.HR,
-    ApplicationStage.OFFER,
-})
+_INTERVIEWABLE_STAGES: frozenset[str] = frozenset(
+    {
+        ApplicationStage.INTERVIEW,
+        ApplicationStage.TECHNICAL,
+        ApplicationStage.HR,
+        ApplicationStage.OFFER,
+    }
+)
 
 
 # ── Job DTOs ─────────────────────────────────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class JobDTO:
@@ -91,6 +95,7 @@ class ListJobResult:
 
 # ── Application DTOs ─────────────────────────────────────────────────
 
+
 @dataclass(frozen=True, slots=True)
 class ApplicationDTO:
     id: str
@@ -129,6 +134,7 @@ class ListApplicationResult:
 
 
 # ── Interview DTOs ───────────────────────────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class InterviewDTO:
@@ -191,6 +197,7 @@ def _feedback_to_dto(f: InterviewFeedback) -> FeedbackDTO:
 # ═══════════════════════════════════════════════════════════════════
 #  JOBS
 # ═══════════════════════════════════════════════════════════════════
+
 
 @dataclass(frozen=True, slots=True)
 class CreateJobInput:
@@ -306,8 +313,14 @@ async def update_job(
     new_values: dict[str, Any] = {}
 
     for field in (
-        "title", "description", "department_id", "location",
-        "employment_type", "currency", "positions", "hiring_manager_id",
+        "title",
+        "description",
+        "department_id",
+        "location",
+        "employment_type",
+        "currency",
+        "positions",
+        "hiring_manager_id",
     ):
         val = getattr(data, field)
         if val is not None:
@@ -380,9 +393,7 @@ async def publish_job(
     if job is None:
         raise NotFoundError("Job not found.")
     if job.status not in (JobStatus.DRAFT, JobStatus.ON_HOLD):
-        raise ValidationAppError(
-            f"Cannot publish a job with status {job.status}."
-        )
+        raise ValidationAppError(f"Cannot publish a job with status {job.status}.")
     old_status = job.status
     job.status = JobStatus.OPEN
     await uow.jobs.update(job)
@@ -435,6 +446,7 @@ async def close_job(
 # ═══════════════════════════════════════════════════════════════════
 #  APPLICATIONS
 # ═══════════════════════════════════════════════════════════════════
+
 
 @dataclass(frozen=True, slots=True)
 class CreateApplicationInput:
@@ -507,9 +519,7 @@ async def list_applications(
     )
 
 
-async def get_application(
-    uow: SqlAlchemyUnitOfWork, application_id: str
-) -> ApplicationDTO:
+async def get_application(uow: SqlAlchemyUnitOfWork, application_id: str) -> ApplicationDTO:
     app = await uow.job_applications.get_by_id(application_id)
     if app is None:
         raise NotFoundError("Application not found.")
@@ -615,6 +625,7 @@ async def move_application_stage(
 #  INTERVIEWS
 # ═══════════════════════════════════════════════════════════════════
 
+
 @dataclass(frozen=True, slots=True)
 class CreateInterviewInput:
     interviewer_id: str | None = None
@@ -675,9 +686,7 @@ async def list_interviews(
     offset: int = 0,
     limit: int = 50,
 ) -> list[InterviewDTO]:
-    items = await uow.interviews.list_by_application(
-        application_id, offset=offset, limit=limit
-    )
+    items = await uow.interviews.list_by_application(application_id, offset=offset, limit=limit)
     return [_interview_to_dto(i) for i in items]
 
 
@@ -743,6 +752,7 @@ async def update_interview(
 
 
 # ── Feedback ─────────────────────────────────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class CreateFeedbackInput:

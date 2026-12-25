@@ -23,6 +23,7 @@ def _today_in_app_tz() -> date:
 
 # ── DTOs ─────────────────────────────────────────────────────────────
 
+
 @dataclass(frozen=True, slots=True)
 class AttendanceDTO:
     id: str
@@ -62,6 +63,7 @@ class ListAttendanceResult:
 
 # ── Check-in ─────────────────────────────────────────────────────────
 
+
 async def check_in(
     uow: SqlAlchemyUnitOfWork,
     user: CurrentUser,
@@ -99,6 +101,7 @@ async def check_in(
 
 # ── Check-out ────────────────────────────────────────────────────────
 
+
 async def check_out(
     uow: SqlAlchemyUnitOfWork,
     user: CurrentUser,
@@ -131,6 +134,7 @@ async def check_out(
 
 # ── List attendance ──────────────────────────────────────────────────
 
+
 async def list_attendance(
     uow: SqlAlchemyUnitOfWork,
     *,
@@ -162,6 +166,7 @@ async def list_attendance(
 
 # ── Get by employee ─────────────────────────────────────────────────
 
+
 async def get_employee_attendance(
     uow: SqlAlchemyUnitOfWork,
     employee_id: str,
@@ -183,6 +188,7 @@ async def get_employee_attendance(
 
 # ── Manual entry (requires attendance.update) ────────────────────────
 
+
 @dataclass(frozen=True, slots=True)
 class ManualAttendanceInput:
     employee_id: str
@@ -199,9 +205,7 @@ async def create_manual_attendance(
     data: ManualAttendanceInput,
     ctx: RequestContext,
 ) -> AttendanceDTO:
-    existing = await uow.attendances.get_by_employee_and_date(
-        data.employee_id, data.work_date
-    )
+    existing = await uow.attendances.get_by_employee_and_date(data.employee_id, data.work_date)
     if existing is not None:
         raise ConflictError("Attendance record already exists for this date.")
 
@@ -235,6 +239,7 @@ async def create_manual_attendance(
 
 
 # ── Update attendance ────────────────────────────────────────────────
+
 
 @dataclass(frozen=True, slots=True)
 class UpdateAttendanceInput:
