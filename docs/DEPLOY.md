@@ -9,14 +9,17 @@ This guide covers the Vercel project settings and environment variables required
 | Framework Preset | Other |
 | Root Directory | repository root |
 | Install Command | default (Vercel detects `uv.lock` and `pyproject.toml`) |
+| Dependency files | `uv.lock` and `pyproject.toml` only. Do not add `requirements.txt`. |
 | Build Command | default |
 | Output Directory | leave empty |
 | Python version | 3.12, from `.python-version` |
 | Function entrypoint | `api/index.py`, re-exported as `app` |
 
-`vercel.json` rewrites every path to the Python function and schedules `GET /internal/jobs/drain` once a day. Vercel sends `Authorization: Bearer $CRON_SECRET` on cron requests when `CRON_SECRET` is set.
+`vercel.json` rewrites every path to the Python function and schedules `GET /internal/jobs/drain` once a day. Vercel sends `Authorization: Bearer $CRON_SECRET` on cron requests when `CRON_SECRET` is set. Function duration uses the project default. `.vercelignore` keeps tests and docs out of the upload.
 
 Do not add a second rewrite that bypasses `api/index.py`. Do not commit `.env` or database passwords.
+
+Keep `requirements.txt` out of the repository. A `requirements.txt` that lists FastAPI can make Vercel treat the project as a FastAPI app. In that mode, files in `api/` are not separate functions, and the `functions` entry for `api/index.py` fails the build with `unused_function`.
 
 ## Required environment variables
 
@@ -75,7 +78,9 @@ A missing `DATABASE_URL` or `JWT_SECRET_KEY` does not fail the Vercel build. Aft
 
 ## After deploy
 
-- Status page: `/`
-- Liveness: `/health`
-- Docs, when enabled: `/docs`
+- Status page: `/` after this change is in production. Until then, production `GET /` returns `404`.
+- Liveness: `/health` after this change is in production.
+- API reference, when enabled: `/docs`
 - API: `/api/v1`
+
+Production URL: [https://hrms-backend-silk.vercel.app](https://hrms-backend-silk.vercel.app). `/docs` is the API reference.

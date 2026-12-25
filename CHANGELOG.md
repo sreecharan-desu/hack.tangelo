@@ -20,9 +20,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - A missing `DATABASE_URL` or `JWT_SECRET_KEY` returns a configuration response instead of crashing startup.
 
 ### Fixed
-- The deployed root URL no longer returns 404.
-
-### Fixed
+- `GET /` returns a status page in this change. Production still returns 404 at `/` until this change is deployed.
+- Vercel preview builds install from `uv.lock` and no longer declare a `functions` pattern for `api/index.py`.
+- A short `JWT_SECRET_KEY` no longer crashes settings import. Routes that need a usable secret still return `CONFIGURATION_ERROR`.
 - Refresh-token rotation, password-reset consume, login lockout peer handling, leave-balance reservation, and document upload confirmation are atomic. See the auth hardening merge on `main`.
 
 ## [0.1.0] - 2026-12-22

@@ -1,0 +1,6 @@
+tests/
+.venv/
+node_modules/
+.git/
+**/*.md
+dump.rdb

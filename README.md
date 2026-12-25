@@ -4,8 +4,11 @@ Tangelo is an HR API for authentication, employees, departments, attendance, lea
 
 The service runs locally with Uvicorn, or on Vercel as a Python function. Interactive docs are served at `/docs` when documentation is enabled.
 
-Production deployment: [https://hrms-backend-silk.vercel.app](https://hrms-backend-silk.vercel.app)  
-API docs: [https://hrms-backend-silk.vercel.app/docs](https://hrms-backend-silk.vercel.app/docs)
+Production deployment: [https://hrms-backend-silk.vercel.app](https://hrms-backend-silk.vercel.app)
+
+`/docs` is the API reference: [https://hrms-backend-silk.vercel.app/docs](https://hrms-backend-silk.vercel.app/docs).
+
+Until this change is deployed to production, `GET /` on that host returns `404` `{"detail":"Not Found"}`. After the production deploy, `/` is the status page.
 
 ## Requirements
 
@@ -72,7 +75,7 @@ If `DATABASE_URL` or `JWT_SECRET_KEY` is missing, the process still starts. `/`,
 ## Deploy on Vercel
 
 1. Import `sreecharan-desu/hack.tangelo`.
-2. Leave the framework preset as Other. The Python entrypoint is `api/index.py`.
+2. Leave the framework preset as Other. The Python entrypoint is `api/index.py`. Install dependencies from `uv.lock` and `pyproject.toml`. Do not add `requirements.txt`.
 3. Set the environment variables listed in [docs/DEPLOY.md](docs/DEPLOY.md). Do not commit secrets.
 4. Run Alembic against `DATABASE_URL_UNPOOLED` before the first production request.
 5. After deploy, open `/` for the status page and `/docs` for the API reference.

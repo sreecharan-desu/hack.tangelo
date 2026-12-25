@@ -106,6 +106,37 @@ def test_import_succeeds_without_database_url():
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_short_jwt_does_not_crash_settings():
+    repo = Path(__file__).resolve().parents[2]
+    env = os.environ.copy()
+    env["DATABASE_URL"] = "sqlite+aiosqlite://"
+    env["JWT_SECRET_KEY"] = "too-short"
+    env["APP_ENV"] = "development"
+    env["PYTHONPATH"] = str(repo)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "from fastapi.testclient import TestClient\n"
+                "from api.index import app\n"
+                "assert app.title == 'Tangelo'\n"
+                "client = TestClient(app)\n"
+                "login = client.post('/api/v1/auth/login',"
+                " json={'email': 'a@example.com', 'password': 'x'})\n"
+                "assert login.status_code == 503, login.text\n"
+                "assert login.json()['error']['code'] == 'CONFIGURATION_ERROR'\n"
+            ),
+        ],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_serverless_engine_uses_null_pool(monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv(
