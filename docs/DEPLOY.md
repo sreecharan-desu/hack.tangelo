@@ -15,11 +15,11 @@ This guide covers the Vercel project settings and environment variables required
 | Python version | 3.12, from `.python-version` |
 | Function entrypoint | `api/index.py`, re-exported as `app` |
 
-`vercel.json` rewrites every path to the Python function and schedules `GET /internal/jobs/drain` once a day. Vercel sends `Authorization: Bearer $CRON_SECRET` on cron requests when `CRON_SECRET` is set. Function duration uses the project default. `.vercelignore` keeps tests and docs out of the upload.
+`vercel.json` rewrites every path to the Python function and schedules `GET /internal/jobs/drain` once a day. Vercel sends `Authorization: Bearer $CRON_SECRET` on cron requests when `CRON_SECRET` is set. The `api/index.py` function may run for 60 seconds.
 
 Do not add a second rewrite that bypasses `api/index.py`. Do not commit `.env` or database passwords.
 
-Keep `requirements.txt` out of the repository. A `requirements.txt` that lists FastAPI can make Vercel treat the project as a FastAPI app. In that mode, files in `api/` are not separate functions, and the `functions` entry for `api/index.py` fails the build with `unused_function`.
+Keep `requirements.txt` out of the repository. Install from `uv.lock` and `pyproject.toml`. A `requirements.txt` that lists FastAPI can make Vercel treat the project as a FastAPI app. In that mode, files in `api/` are not separate functions, and the `functions` entry for `api/index.py` fails the build with `unused_function`. The `functions` entry is still required for this project so Vercel builds `api/index.py` as a Python function.
 
 ## Required environment variables
 
