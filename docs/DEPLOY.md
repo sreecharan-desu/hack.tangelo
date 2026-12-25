@@ -19,7 +19,7 @@ This guide covers the Vercel project settings and environment variables required
 
 Do not add a second rewrite that bypasses `api/index.py`. Do not commit `.env` or database passwords.
 
-Keep `requirements.txt` out of the repository. Install from `uv.lock` and `pyproject.toml`. A `requirements.txt` that lists FastAPI can make Vercel treat the project as a FastAPI app. In that mode, files in `api/` are not separate functions, and the `functions` entry for `api/index.py` fails the build with `unused_function`. The `functions` entry is still required for this project so Vercel builds `api/index.py` as a Python function.
+Install from `uv.lock` and `pyproject.toml`. `api/index.py` must import `app` at module top level. Vercel does not treat a name defined only inside `try` as a function handler, and `vercel.json` then fails with `unused_function` for `api/index.py`.
 
 ## Required environment variables
 
