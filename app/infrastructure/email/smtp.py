@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import smtplib
 from email.message import EmailMessage
 
@@ -10,6 +11,15 @@ import structlog
 from app.core.config import get_settings
 
 logger = structlog.stdlib.get_logger(__name__)
+
+
+def _deliver(msg: EmailMessage) -> None:
+    settings = get_settings()
+    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
+        server.starttls()
+        if settings.SMTP_USER:
+            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+        server.send_message(msg)
 
 
 async def send_email(
@@ -40,11 +50,8 @@ async def send_email(
         msg.add_alternative(body_html, subtype="html")
 
     try:
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
-            server.starttls()
-            if settings.SMTP_USER:
-                server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+        # smtplib blocks on the network, so it runs in a worker thread.
+        await asyncio.to_thread(_deliver, msg)
         await logger.ainfo("email_sent", to=to, subject=subject)
     except Exception:
         await logger.aerror("email_send_failed", to=to, subject=subject, exc_info=True)

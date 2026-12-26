@@ -1,9 +1,9 @@
 """Async Redis client with graceful degradation for cache operations.
 
 Permission and OTP cache helpers degrade to a no-op when Redis is unavailable.
-Login lockout is skipped when REDIS_URL is empty. When REDIS_URL is set, login
-lockout fails closed: callers must treat a missing Redis connection as a denied
-login rather than skipping the lockout check.
+When REDIS_URL is set, login lockout fails closed: callers must treat a missing
+Redis connection as a denied login. Without REDIS_URL, attempt limits are counted
+in the database instead (see app/application/auth/throttle.py).
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ async def _lockout_redis() -> Redis | None:
 async def check_login_lockout(email: str, ip: str) -> bool:
     """Return True if the email+ip combo is locked out.
 
-    When Redis is not configured, lockout is skipped. When Redis is configured
+    When Redis is not configured this returns False. When Redis is configured
     but unreachable, raise ``LockoutStoreUnavailableError`` so login can fail
     closed instead of skipping the lockout check.
     """
