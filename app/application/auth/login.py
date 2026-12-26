@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from app.application.auth.throttle import login_failed, login_locked, login_succeeded
 from app.core.config import get_settings
 from app.core.exceptions import AuthError, RateLimitError, ServiceUnavailableError
 from app.core.security import (
@@ -15,12 +17,7 @@ from app.core.security import (
     verify_password,
 )
 from app.domain.users.enums import UserStatus
-from app.infrastructure.cache.redis import (
-    LockoutStoreUnavailableError,
-    check_login_lockout,
-    clear_login_lockout,
-    record_failed_login,
-)
+from app.infrastructure.cache.redis import LockoutStoreUnavailableError
 from app.infrastructure.database.models.user import RefreshToken
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 
@@ -45,15 +42,16 @@ async def login(
 ) -> LoginResult:
     """Authenticate user with email + password and return token pair."""
     try:
-        if await check_login_lockout(email, ip):
+        if await login_locked(email, ip, uow):
             raise RateLimitError("Too many login attempts. Try again in 15 minutes.")
     except LockoutStoreUnavailableError as exc:
         raise ServiceUnavailableError("Login lockout is unavailable.") from exc
 
     user = await uow.users.get_by_email(email)
-    if user is None or not verify_password(password, user.password_hash):
+    # Password hashing is CPU-bound; keep it off the event loop.
+    if user is None or not await asyncio.to_thread(verify_password, password, user.password_hash):
         try:
-            await record_failed_login(email, ip)
+            await login_failed(email, ip, uow)
         except LockoutStoreUnavailableError as exc:
             raise ServiceUnavailableError("Login lockout is unavailable.") from exc
         raise AuthError("Invalid email or password.")
@@ -63,11 +61,6 @@ async def login(
 
     if user.status != UserStatus.ACTIVE:
         raise AuthError("Account is not active.")
-
-    try:
-        await clear_login_lockout(email, ip)
-    except LockoutStoreUnavailableError as exc:
-        raise ServiceUnavailableError("Login lockout is unavailable.") from exc
 
     settings = get_settings()
     role_names = [r.name for r in user.roles]
@@ -86,14 +79,20 @@ async def login(
         expires_at=datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
     )
     await uow.refresh_tokens.create(refresh_row)
+    user_id, user_email = user.id, user.email
     await uow.commit()
+
+    try:
+        await login_succeeded(email, ip, uow)
+    except LockoutStoreUnavailableError as exc:
+        raise ServiceUnavailableError("Login lockout is unavailable.") from exc
 
     return LoginResult(
         access_token=access_token,
         refresh_token=raw_refresh,
         token_type="bearer",
         expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        user_id=user.id,
-        email=user.email,
+        user_id=user_id,
+        email=user_email,
         roles=role_names,
     )

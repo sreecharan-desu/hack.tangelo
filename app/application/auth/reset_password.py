@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from app.application.auth.reset_tokens import is_usable, token_digest
 from app.core.exceptions import AuthError
 from app.core.security import hash_password
@@ -30,7 +32,7 @@ async def reset_password(
     if not await uow.password_resets.mark_used(token.id):
         raise AuthError(_INVALID)
 
-    user.password_hash = hash_password(new_password)
+    user.password_hash = await asyncio.to_thread(hash_password, new_password)
 
     # Revoke all refresh tokens to force re-login everywhere
     await uow.refresh_tokens.revoke_all_for_user(user.id)

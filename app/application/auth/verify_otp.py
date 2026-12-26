@@ -11,12 +11,9 @@ from app.application.auth.reset_tokens import (
     is_usable,
     token_digest,
 )
-from app.core.exceptions import AuthError
-from app.infrastructure.cache.redis import (
-    clear_failed_otp,
-    otp_attempts_exceeded,
-    record_failed_otp,
-)
+from app.application.auth.throttle import otp_failed, otp_locked, otp_succeeded
+from app.core.exceptions import AuthError, ServiceUnavailableError
+from app.infrastructure.cache.redis import LockoutStoreUnavailableError
 from app.infrastructure.database.models.user import PasswordResetToken
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 
@@ -35,23 +32,26 @@ async def verify_otp(
     uow: SqlAlchemyUnitOfWork,
 ) -> VerifyOTPResult:
     """Consume a valid OTP and issue a single-use reset token bound to the user."""
-    if await otp_attempts_exceeded(email):
+    try:
+        locked = await otp_locked(email, uow)
+    except LockoutStoreUnavailableError as exc:
+        raise ServiceUnavailableError("Code verification is unavailable.") from exc
+    if locked:
         raise AuthError("Too many attempts. Request a new code later.")
 
     user = await uow.users.get_by_email(email)
     if user is None:
-        await record_failed_otp(email)
+        await otp_failed(email, uow)
         raise AuthError(_INVALID)
 
     expected = token_digest("otp", user.id, otp)
     token = await uow.password_resets.get_by_token_hash_for_update(expected)
     if not is_usable(token, user_id=user.id, expected_digest=expected):
-        await record_failed_otp(email)
+        await otp_failed(email, uow)
         raise AuthError(_INVALID)
-    await clear_failed_otp(email)
     assert token is not None
     if not await uow.password_resets.mark_used(token.id):
-        await record_failed_otp(email)
+        await otp_failed(email, uow)
         raise AuthError(_INVALID)
 
     reset_token = secrets.token_urlsafe(48)
@@ -63,4 +63,5 @@ async def verify_otp(
         )
     )
     await uow.commit()
+    await otp_succeeded(email, uow)
     return VerifyOTPResult(reset_token=reset_token)

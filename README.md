@@ -80,7 +80,7 @@ If `DATABASE_URL` or `JWT_SECRET_KEY` is missing, the process still starts. `/`,
 4. Run Alembic against `DATABASE_URL_UNPOOLED` before the first production request.
 5. After deploy, open `/` for the status page and `/docs` for the API reference.
 
-On Vercel the SQLAlchemy engine uses `NullPool` so each instance does not hold a private connection pool. Redis is optional: cache and OTP helpers fall back to Postgres. Login lockout is skipped when `REDIS_URL` is empty, and fails closed when `REDIS_URL` is set but Redis cannot be reached.
+On Vercel the SQLAlchemy engine uses `NullPool` so each instance does not hold a private connection pool. Redis is optional: cache and OTP helpers fall back to Postgres. Login lockout and the reset-code attempt limit are counted in Postgres when `REDIS_URL` is empty, and fail closed when `REDIS_URL` is set but Redis cannot be reached.
 
 `.neon` stores Neon organisation and project identifiers only. It does not contain credentials.
 

@@ -34,8 +34,8 @@ class Settings(BaseSettings):
 
     # ── Redis ────────────────────────────────────────────────────────
     # Optional. Leave empty to run without Redis. Permission cache and OTP
-    # helpers degrade to the database; login lockout is skipped until Redis
-    # is configured. When REDIS_URL is set but unreachable, login fails closed.
+    # helpers degrade to the database, as do login and reset-code attempt limits.
+    # When REDIS_URL is set but unreachable, login fails closed.
     REDIS_URL: str = ""
 
     # ── JWT ──────────────────────────────────────────────────────────

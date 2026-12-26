@@ -6,6 +6,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Security
+- Login lockout and the reset-code attempt limit now apply without Redis, counted in the database. Both were previously off when `REDIS_URL` was empty.
+
+### Fixed
+- SMTP delivery and password hashing no longer block the event loop.
+
 ### Added
 - Status page at `/` and a public `/health` route.
 - Deployment notes for Vercel environment variables and project settings.
