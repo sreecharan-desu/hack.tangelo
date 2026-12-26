@@ -78,11 +78,9 @@ A missing `DATABASE_URL` or `JWT_SECRET_KEY` does not fail the Vercel build. Aft
 
 ## After deploy
 
-- Status page: `/` after this change is in production. Until then, production `GET /` returns `404`.
-- Liveness: `/health` after this change is in production.
+- Status page: `/`
+- Liveness: `/health`
 - API reference, when enabled: `/docs`
 - API: `/api/v1`
 
 Production URL: [https://hrms-backend-silk.vercel.app](https://hrms-backend-silk.vercel.app). `/docs` is the API reference.
-
-Verified preview: [https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app](https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app). Checked deployment: [https://hrms-backend-j26kke57d-sreecharan-desus-projects.vercel.app](https://hrms-backend-j26kke57d-sreecharan-desus-projects.vercel.app). Preview URLs require Vercel Authentication.
