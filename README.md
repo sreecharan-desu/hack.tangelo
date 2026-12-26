@@ -6,11 +6,9 @@ The service runs locally with Uvicorn, or on Vercel as a Python function. Intera
 
 Production deployment: [https://hrms-backend-silk.vercel.app](https://hrms-backend-silk.vercel.app)
 
-`/docs` is the API reference: [https://hrms-backend-silk.vercel.app/docs](https://hrms-backend-silk.vercel.app/docs).
-
-Until this change is deployed to production, `GET /` on that host returns `404` `{"detail":"Not Found"}`. After the production deploy, `/` is the status page.
-
-Verified preview for this branch: [https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app](https://hrms-backend-git-cursor-vercel-5f7623-sreecharan-desus-projects.vercel.app). A checked deployment of this branch is [https://hrms-backend-j26kke57d-sreecharan-desus-projects.vercel.app](https://hrms-backend-j26kke57d-sreecharan-desus-projects.vercel.app). Both preview URLs require Vercel Authentication. On that preview, `/` returns the Tangelo status page and `/docs` returns the Swagger UI.
+- Status page: [https://hrms-backend-silk.vercel.app/](https://hrms-backend-silk.vercel.app/)
+- Liveness check: [https://hrms-backend-silk.vercel.app/health](https://hrms-backend-silk.vercel.app/health)
+- API reference: [https://hrms-backend-silk.vercel.app/docs](https://hrms-backend-silk.vercel.app/docs)
 
 ## Requirements
 
