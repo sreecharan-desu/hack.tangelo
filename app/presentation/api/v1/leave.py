@@ -34,7 +34,7 @@ from app.core.dependencies import (
 )
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import P
-from app.core.responses import ORJSONResponse, created_response, success_response
+from app.core.responses import APIResponse, created_response, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.leave import (
     ApplyLeaveRequest,
@@ -51,7 +51,7 @@ async def apply_leave_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     employee = await require_actor_employee(user, uow)
     data = ApplyLeaveInput(
         employee_id=employee.id,
@@ -73,7 +73,7 @@ async def list_leaves_endpoint(
     status: str | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-) -> ORJSONResponse:
+) -> APIResponse:
     scoped_employee_id = employee_id
     if not has_org_wide_hr_access(user):
         if scoped_employee_id is None:
@@ -104,7 +104,7 @@ async def my_balances_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     year: int = Query(default_factory=lambda: date.today().year),
-) -> ORJSONResponse:
+) -> APIResponse:
     employee = await require_actor_employee(user, uow)
     balances = await get_my_balances(uow, employee.id, year)
     return success_response(data=[asdict(b) for b in balances])
@@ -115,7 +115,7 @@ async def get_leave_endpoint(
     leave_id: str,
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await get_leave(uow, leave_id)
     employee = await uow.employees.get_by_id(result.employee_id)
     if employee is None:
@@ -132,7 +132,7 @@ async def approve_leave_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
     body: ReviewLeaveRequest | None = None,
-) -> ORJSONResponse:
+) -> APIResponse:
     comment = body.comment if body else None
     result = await approve_leave(uow, user, leave_id, ctx, comment=comment)
     return success_response(data=asdict(result), message="Leave request approved.")
@@ -145,7 +145,7 @@ async def reject_leave_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.LEAVE_REJECT))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await reject_leave(uow, user, leave_id, body.reason, ctx)
     return success_response(data=asdict(result), message="Leave request rejected.")
 
@@ -156,7 +156,7 @@ async def cancel_leave_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await cancel_leave(uow, user, leave_id, ctx)
     return success_response(data=asdict(result), message="Leave request cancelled.")
 
@@ -170,6 +170,6 @@ leave_types_router = APIRouter(prefix="/leave-types", tags=["Leave"])
 async def list_leave_types_endpoint(
     _user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     types = await list_leave_types(uow)
     return success_response(data=[asdict(t) for t in types])

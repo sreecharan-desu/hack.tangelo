@@ -26,7 +26,7 @@ from app.core.dependencies import (
     require_permission,
 )
 from app.core.permissions import P
-from app.core.responses import ORJSONResponse, created_response, success_response
+from app.core.responses import APIResponse, created_response, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.performance import CreateCycleRequest, CreateReviewRequest
 
@@ -42,7 +42,7 @@ async def create_cycle_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     data = CreateCycleInput(
         name=body.name,
         start_date=body.start_date.isoformat(),
@@ -60,7 +60,7 @@ async def list_cycles_endpoint(
     status: str | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await list_cycles(uow, status=status, offset=offset, limit=limit)
     return success_response(
         data={
@@ -81,7 +81,7 @@ async def create_review_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     data = CreateReviewInput(
         cycle_id=body.cycle_id,
         employee_id=body.employee_id,
@@ -105,7 +105,7 @@ async def list_reviews_endpoint(
     status: str | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await list_reviews(
         uow,
         cycle_id=cycle_id,
@@ -129,7 +129,7 @@ async def get_review_endpoint(
     review_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await get_review(uow, review_id)
     return success_response(data=asdict(result))
 
@@ -140,7 +140,7 @@ async def submit_review_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await submit_review(uow, user, review_id, ctx)
     return success_response(data=asdict(result), message="Review submitted for approval.")
 
@@ -151,6 +151,6 @@ async def approve_review_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.PERFORMANCE_EVALUATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await approve_review(uow, user, review_id, ctx)
     return success_response(data=asdict(result), message="Review approved.")

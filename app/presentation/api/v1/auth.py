@@ -22,7 +22,7 @@ from app.core.dependencies import (
     get_uow,
 )
 from app.core.exceptions import AuthError, ForbiddenError
-from app.core.responses import ORJSONResponse, success_response
+from app.core.responses import APIResponse, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.auth import (
     ForgotPasswordRequest,
@@ -92,7 +92,7 @@ async def login_endpoint(
     response: Response,
     ctx: Annotated[RequestContext, Depends(get_request_context)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await login(
         email=body.email,
         password=body.password,
@@ -125,7 +125,7 @@ async def refresh_endpoint(
     body: LogoutRequest | None = None,
     hrmf_refresh: Annotated[str | None, Cookie()] = None,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)] = None,  # type: ignore[assignment]
-) -> ORJSONResponse:
+) -> APIResponse:
     body_token = body.refresh_token if body and body.refresh_token else None
     raw_token = body_token or hrmf_refresh
     if not raw_token:
@@ -154,7 +154,7 @@ async def logout_endpoint(
     body: LogoutRequest | None = None,
     hrmf_refresh: Annotated[str | None, Cookie()] = None,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)] = None,  # type: ignore[assignment]
-) -> ORJSONResponse:
+) -> APIResponse:
     body_token = body.refresh_token if body and body.refresh_token else None
     raw_token = body_token or hrmf_refresh
     if not raw_token:
@@ -172,7 +172,7 @@ async def logout_endpoint(
 async def forgot_password_endpoint(
     body: ForgotPasswordRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     await forgot_password(email=body.email, uow=uow)
     return success_response(
         message="If the email is registered, a password reset OTP has been sent."
@@ -183,7 +183,7 @@ async def forgot_password_endpoint(
 async def verify_otp_endpoint(
     body: VerifyOTPRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await verify_otp(email=body.email, otp=body.otp, uow=uow)
     return success_response(
         data={"reset_token": result.reset_token},
@@ -195,7 +195,7 @@ async def verify_otp_endpoint(
 async def reset_password_endpoint(
     body: ResetPasswordRequest,
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     await reset_password(
         email=body.email,
         reset_token=body.reset_token,
@@ -209,7 +209,7 @@ async def reset_password_endpoint(
 async def me_endpoint(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     result = await get_me(user_id=user.id, uow=uow)
     return success_response(
         data={

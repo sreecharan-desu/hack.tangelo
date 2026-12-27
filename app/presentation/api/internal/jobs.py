@@ -6,7 +6,7 @@ from fastapi import APIRouter, Header, Request
 
 from app.core.config import get_settings
 from app.core.exceptions import AuthError
-from app.core.responses import ORJSONResponse, success_response
+from app.core.responses import APIResponse, success_response
 from app.core.security import secrets_equal
 from app.infrastructure.jobs.drain import drain_jobs
 
@@ -38,7 +38,7 @@ async def drain_jobs_endpoint(
     request: Request,
     authorization: str | None = Header(None),
     x_cron_secret: str | None = Header(None, alias="X-Cron-Secret"),
-) -> ORJSONResponse:
+) -> APIResponse:
     _verify_cron_secret(authorization, x_cron_secret)
 
     processed = await drain_jobs()

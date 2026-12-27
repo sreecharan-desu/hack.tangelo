@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.dependencies import require_internal_token
-from app.core.responses import ORJSONResponse
+from app.core.responses import APIResponse
 from app.infrastructure.cache.redis import get_redis
 from app.infrastructure.database.session import async_session_factory
 
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=Fals
 @router.get("/ready")
 async def readiness_check(
     _guard: Annotated[None, Depends(require_internal_token)],
-) -> ORJSONResponse:
+) -> APIResponse:
     checks: dict[str, str] = {}
 
     # Postgres
@@ -49,7 +49,7 @@ async def readiness_check(
     }
     status_code = 200 if all_ok else 503
 
-    return ORJSONResponse(
+    return APIResponse(
         content={
             "success": all_ok,
             "data": {"checks": checks},

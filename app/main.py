@@ -17,7 +17,7 @@ from app.core.database import DatabaseNotConfiguredError, dispose_engine
 from app.core.exceptions import AppError
 from app.core.logging import setup_logging
 from app.core.middleware import RequestIDMiddleware, TimingMiddleware
-from app.core.responses import ORJSONResponse, error_response
+from app.core.responses import APIResponse, error_response
 from app.core.uvicorn_proxy import disable_uvicorn_client_rewrite
 from app.infrastructure.cache.redis import close_redis
 from app.presentation.api.internal.admin import router as admin_router
@@ -130,7 +130,7 @@ def create_app() -> FastAPI:
         docs_url="/docs" if show_docs else None,
         redoc_url="/redoc" if show_docs else None,
         openapi_url="/openapi.json" if show_docs else None,
-        default_response_class=ORJSONResponse,
+        default_response_class=APIResponse,
         lifespan=lifespan,
         openapi_tags=_OPENAPI_TAGS,
     )
@@ -148,7 +148,7 @@ def create_app() -> FastAPI:
     application.add_middleware(ConfigurationGuardMiddleware)
 
     @application.exception_handler(AppError)
-    async def _app_error_handler(request: Request, exc: AppError) -> ORJSONResponse:
+    async def _app_error_handler(request: Request, exc: AppError) -> APIResponse:
         return error_response(
             code=exc.code,
             message=exc.message,
@@ -158,7 +158,7 @@ def create_app() -> FastAPI:
     @application.exception_handler(DatabaseNotConfiguredError)
     async def _database_missing_handler(
         request: Request, exc: DatabaseNotConfiguredError
-    ) -> ORJSONResponse:
+    ) -> APIResponse:
         return error_response(
             code="CONFIGURATION_ERROR",
             message=str(exc),
@@ -169,7 +169,7 @@ def create_app() -> FastAPI:
     async def _validation_error_handler(
         request: Request,
         exc: RequestValidationError,
-    ) -> ORJSONResponse:
+    ) -> APIResponse:
         if settings.is_production:
             return error_response(
                 code="VALIDATION_ERROR",
@@ -187,7 +187,7 @@ def create_app() -> FastAPI:
                 else "unknown"
             )
             details.append({"field": field, "message": err.get("msg", "")})
-        return ORJSONResponse(
+        return APIResponse(
             content={
                 "success": False,
                 "error": {
@@ -200,7 +200,7 @@ def create_app() -> FastAPI:
         )
 
     @application.exception_handler(Exception)
-    async def _unhandled_error_handler(request: Request, exc: Exception) -> ORJSONResponse:
+    async def _unhandled_error_handler(request: Request, exc: Exception) -> APIResponse:
         await logger.aerror("unhandled_exception", exc_info=exc)
         message = "Internal server error." if settings.is_production else str(exc)
         return error_response(

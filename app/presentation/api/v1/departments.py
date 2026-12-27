@@ -14,7 +14,7 @@ from app.core.dependencies import (
     require_permission,
 )
 from app.core.permissions import P
-from app.core.responses import ORJSONResponse, created_response, success_response
+from app.core.responses import APIResponse, created_response, success_response
 from app.infrastructure.database.models.department import Department
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.departments import (
@@ -46,7 +46,7 @@ async def create_department_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.DEPARTMENT_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     from app.application.departments.create_department import (
         CreateDepartmentInput,
         create_department,
@@ -72,7 +72,7 @@ async def list_departments_endpoint(
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     search: str | None = Query(None),
-) -> ORJSONResponse:
+) -> APIResponse:
     from app.application.departments.list_departments import list_departments
 
     result = await list_departments(uow, offset=offset, limit=limit, search=search)
@@ -94,7 +94,7 @@ async def get_department_endpoint(
     department_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.DEPARTMENT_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     from app.application.departments.get_department import get_department
 
     department = await get_department(department_id, uow)
@@ -111,7 +111,7 @@ async def update_department_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.DEPARTMENT_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     from app.application.departments.update_department import update_department
 
     updates = body.model_dump(exclude_unset=True)
@@ -128,7 +128,7 @@ async def delete_department_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.DEPARTMENT_DELETE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     from app.application.departments.delete_department import soft_delete_department
 
     await soft_delete_department(department_id, uow, actor_id=user.id, ctx=ctx)
@@ -143,7 +143,7 @@ async def get_children_endpoint(
     department_id: str,
     _user: Annotated[CurrentUser, Depends(require_permission(P.DEPARTMENT_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     from app.application.departments.get_children import get_department_children
 
     children = await get_department_children(department_id, uow)
