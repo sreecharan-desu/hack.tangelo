@@ -83,4 +83,4 @@ A missing `DATABASE_URL` or `JWT_SECRET_KEY` does not fail the Vercel build. Aft
 - API reference, when enabled: `/docs`
 - API: `/api/v1`
 
-Production URL: [https://hrms-backend-silk.vercel.app](https://hrms-backend-silk.vercel.app). `/docs` is the API reference.
+`/docs` is the API reference.
