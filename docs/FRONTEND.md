@@ -33,7 +33,7 @@ Runtime: one Vercel Fluid Python function (FastAPI ASGI). Local: `uvicorn` + Doc
 | Environment | Base URL |
 |---|---|
 | Local development | `http://localhost:8000` |
-| Production | `https://hrms-backend-silk.vercel.app` |
+| Production | `https://<your-api-domain>` |
 
 The production root URL (`/`) serves a status page. JSON clients may send `Accept: application/json`.
 

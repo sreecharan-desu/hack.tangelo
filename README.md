@@ -1,14 +1,10 @@
 # Tangelo
 
+*(Built for a hackathon and not maintained well enough.)*
+
 Tangelo is an HR API for authentication, employees, departments, attendance, leave, documents, recruitment, performance, and reports.
 
 The service runs locally with Uvicorn, or on Vercel as a Python function. Interactive docs are served at `/docs` when documentation is enabled.
-
-Production deployment: [https://hrms-backend-silk.vercel.app](https://hrms-backend-silk.vercel.app)
-
-- Status page: [https://hrms-backend-silk.vercel.app/](https://hrms-backend-silk.vercel.app/)
-- Liveness check: [https://hrms-backend-silk.vercel.app/health](https://hrms-backend-silk.vercel.app/health)
-- API reference: [https://hrms-backend-silk.vercel.app/docs](https://hrms-backend-silk.vercel.app/docs)
 
 ## Requirements
 
