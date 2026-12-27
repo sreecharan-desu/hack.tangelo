@@ -23,7 +23,7 @@ from app.core.dependencies import (
 )
 from app.core.exceptions import ForbiddenError
 from app.core.permissions import P
-from app.core.responses import ORJSONResponse, created_response, success_response
+from app.core.responses import APIResponse, created_response, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.documents import UploadDocumentRequest
 
@@ -53,7 +53,7 @@ async def upload_document_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.DOCUMENT_UPLOAD))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     employee_id = body.employee_id
     if not has_org_wide_hr_access(user):
         actor_employee = await get_actor_employee(user, uow)
@@ -88,7 +88,7 @@ async def confirm_document_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.DOCUMENT_UPLOAD))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     doc = await confirm_upload(document_id, actor=user, uow=uow, ctx=ctx)
     return success_response(
         data={"id": doc.id, "status": doc.status, "size_bytes": doc.size_bytes},
@@ -103,7 +103,7 @@ async def list_documents_endpoint(
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     employee_id: str | None = Query(None),
-) -> ORJSONResponse:
+) -> APIResponse:
     scoped_employee_id = employee_id
     if not has_org_wide_hr_access(user):
         actor_employee = await get_actor_employee(user, uow)
@@ -131,7 +131,7 @@ async def get_document_endpoint(
     document_id: str,
     user: Annotated[CurrentUser, Depends(require_permission(P.DOCUMENT_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     data = await get_document(document_id, uow)
     await _assert_document_visible(
         user,
@@ -148,6 +148,6 @@ async def delete_document_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.DOCUMENT_DELETE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     await delete_document(document_id, actor=user, uow=uow, ctx=ctx)
     return success_response(message="Document deleted.")

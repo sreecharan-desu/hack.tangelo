@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from app.core.config import get_settings
-from app.core.responses import ORJSONResponse, success_response
+from app.core.responses import APIResponse, success_response
 from app.presentation.landing import render_landing_page
 
 router = APIRouter(tags=["Status"])
@@ -20,7 +20,7 @@ def _wants_html(request: Request) -> bool:
 
 
 @router.get("/", summary="Service status", response_model=None)
-async def root(request: Request) -> HTMLResponse | ORJSONResponse:
+async def root(request: Request) -> HTMLResponse | APIResponse:
     settings = get_settings()
     missing = settings.missing_runtime_settings()
     payload = {
@@ -44,7 +44,7 @@ async def root(request: Request) -> HTMLResponse | ORJSONResponse:
 
 
 @router.get("/health", summary="Liveness check")
-async def public_health() -> ORJSONResponse:
+async def public_health() -> APIResponse:
     settings = get_settings()
     missing = settings.missing_runtime_settings()
     return success_response(

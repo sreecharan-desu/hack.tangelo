@@ -37,7 +37,7 @@ from app.core.dependencies import (
 )
 from app.core.exceptions import ForbiddenError
 from app.core.permissions import P
-from app.core.responses import ORJSONResponse, created_response, success_response
+from app.core.responses import APIResponse, created_response, success_response
 from app.infrastructure.database.models.employee import Employee
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.employees import (
@@ -107,7 +107,7 @@ async def create_employee_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_CREATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     inp = CreateEmployeeInput(
         employee_code=body.employee_code,
         first_name=body.first_name,
@@ -141,7 +141,7 @@ async def list_employees_endpoint(
     search: str | None = Query(None),
     department_id: str | None = Query(None),
     status: str | None = Query(None),
-) -> ORJSONResponse:
+) -> APIResponse:
     if P.EMPLOYEE_READ not in user.permissions:
         raise ForbiddenError("Missing required permission: employee.read")
 
@@ -186,7 +186,7 @@ async def get_employee_endpoint(
     employee_id: str,
     user: Annotated[CurrentUser, Depends(get_current_user)],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     employee = await get_employee(employee_id, uow)
     await require_employee_access(user, employee, uow)
 
@@ -204,7 +204,7 @@ async def update_employee_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     updates = body.model_dump(exclude_unset=True)
     employee = await update_employee(employee_id, updates, uow, actor_id=user.id, ctx=ctx)
     return success_response(data=_employee_dict(employee), message="Employee updated.")
@@ -219,7 +219,7 @@ async def delete_employee_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_DELETE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     await soft_delete_employee(employee_id, uow, actor_id=user.id, ctx=ctx)
     return success_response(message="Employee deleted.")
 
@@ -234,7 +234,7 @@ async def update_compensation_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_COMPENSATION_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     inp = CompensationInput(
         salary=body.salary,
         currency=body.currency,
@@ -263,7 +263,7 @@ async def employee_attendance_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-) -> ORJSONResponse:
+) -> APIResponse:
     await _require_nested_access(employee_id, user, uow)
     result = await get_employee_attendance(employee_id, uow, offset=offset, limit=limit)
     return success_response(
@@ -283,7 +283,7 @@ async def employee_leave_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-) -> ORJSONResponse:
+) -> APIResponse:
     await _require_nested_access(employee_id, user, uow)
     result = await get_employee_leave(employee_id, uow, offset=offset, limit=limit)
     return success_response(
@@ -303,7 +303,7 @@ async def employee_documents_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-) -> ORJSONResponse:
+) -> APIResponse:
     await _require_nested_access(employee_id, user, uow)
     result = await get_employee_documents(employee_id, uow, offset=offset, limit=limit)
     return success_response(
@@ -323,7 +323,7 @@ async def employee_performance_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-) -> ORJSONResponse:
+) -> APIResponse:
     await _require_nested_access(employee_id, user, uow)
     result = await get_employee_performance(employee_id, uow, offset=offset, limit=limit)
     return success_response(

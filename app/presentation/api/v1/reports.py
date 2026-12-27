@@ -16,7 +16,7 @@ from app.core.dependencies import (
 )
 from app.core.exceptions import ForbiddenError, ValidationAppError
 from app.core.permissions import P
-from app.core.responses import ORJSONResponse, success_response
+from app.core.responses import APIResponse, success_response
 from app.infrastructure.database.models.attendance import Attendance
 from app.infrastructure.database.models.department import Department
 from app.infrastructure.database.models.employee import Employee
@@ -30,7 +30,7 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 async def headcount_report(
     user: Annotated[CurrentUser, Depends(require_permission(P.EMPLOYEE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     """Active employee count grouped by department."""
     if not has_org_wide_hr_access(user):
         raise ForbiddenError("Reports are limited to HR roles.")
@@ -70,7 +70,7 @@ async def attendance_summary_report(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     date_from: date = Query(..., alias="from"),
     date_to: date = Query(..., alias="to"),
-) -> ORJSONResponse:
+) -> APIResponse:
     """Attendance status counts within a date range."""
     if not has_org_wide_hr_access(user):
         raise ForbiddenError("Reports are limited to HR roles.")
@@ -102,7 +102,7 @@ async def attendance_summary_report(
 async def leave_usage_report(
     user: Annotated[CurrentUser, Depends(require_permission(P.LEAVE_READ))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
-) -> ORJSONResponse:
+) -> APIResponse:
     """Leave usage aggregated by leave type."""
     if not has_org_wide_hr_access(user):
         raise ForbiddenError("Reports are limited to HR roles.")

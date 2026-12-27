@@ -34,7 +34,7 @@ from app.core.dependencies import (
 )
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import P
-from app.core.responses import ORJSONResponse, created_response, success_response
+from app.core.responses import APIResponse, created_response, success_response
 from app.infrastructure.database.uow import SqlAlchemyUnitOfWork
 from app.presentation.schemas.attendance import (
     ManualAttendanceRequest,
@@ -50,7 +50,7 @@ async def check_in_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
     employee_id: str | None = Query(None, description="Defaults to the linked employee profile"),
-) -> ORJSONResponse:
+) -> APIResponse:
     eid = await resolve_attendance_employee_id(user, uow, employee_id)
     result = await check_in(uow, user, eid, ctx)
     return created_response(data=asdict(result), message="Checked in successfully.")
@@ -62,7 +62,7 @@ async def check_out_endpoint(
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
     employee_id: str | None = Query(None),
-) -> ORJSONResponse:
+) -> APIResponse:
     eid = await resolve_attendance_employee_id(user, uow, employee_id)
     result = await check_out(uow, user, eid, ctx)
     return success_response(data=asdict(result), message="Checked out successfully.")
@@ -77,7 +77,7 @@ async def list_attendance_endpoint(
     date_to: date | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-) -> ORJSONResponse:
+) -> APIResponse:
     scoped_employee_id = employee_id
     if not has_org_wide_hr_access(user):
         if scoped_employee_id is None:
@@ -117,7 +117,7 @@ async def get_employee_attendance_endpoint(
     date_to: date | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-) -> ORJSONResponse:
+) -> APIResponse:
     employee = await uow.employees.get_by_id(employee_id)
     if employee is None:
         raise NotFoundError("Employee not found.")
@@ -148,7 +148,7 @@ async def manual_attendance_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.ATTENDANCE_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     data = ManualAttendanceInput(
         employee_id=body.employee_id,
         work_date=body.work_date,
@@ -168,7 +168,7 @@ async def update_attendance_endpoint(
     user: Annotated[CurrentUser, Depends(require_permission(P.ATTENDANCE_UPDATE))],
     uow: Annotated[SqlAlchemyUnitOfWork, Depends(get_uow)],
     ctx: Annotated[RequestContext, Depends(get_request_context)],
-) -> ORJSONResponse:
+) -> APIResponse:
     data = UpdateAttendanceInput(
         check_in=body.check_in,
         check_out=body.check_out,
