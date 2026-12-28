@@ -99,6 +99,14 @@ mypy app
 pytest -q
 ```
 
+The suite uses in-memory SQLite for API tests. Tests that need Postgres or Redis run when `POSTGRES_TEST_URL` and a reachable `REDIS_URL` are set, as in CI:
+
+```bash
+DATABASE_URL=sqlite+aiosqlite:///:memory: \
+POSTGRES_TEST_URL=postgresql+asyncpg://USER:PASSWORD@localhost:5432/DBNAME \
+pytest -q --cov=app
+```
+
 ## License
 
 [MIT](LICENSE)
